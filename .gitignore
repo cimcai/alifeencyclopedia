@@ -140,6 +140,11 @@ data/parameter_spaces/*
 !data/parameter_spaces/.gitkeep
 !data/processed/README.md
 !data/processed/example_results.json
+# Exception: mutation analysis results
+!data/processed/mutation_analysis/
+!data/processed/mutation_analysis/*.md
+!data/processed/mutation_analysis/*.png
+!data/processed/mutation_analysis/*.csv
 
 # Keep directory structure but ignore contents
 *.csv
