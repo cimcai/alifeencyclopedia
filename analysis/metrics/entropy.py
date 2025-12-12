@@ -115,10 +115,24 @@ class EntropyMetrics:
         import gzip
         
         data_bytes = data.tobytes()
-        compressed = gzip.compress(data_bytes)
+        original_size = len(data_bytes)
         
-        # Complexity approximation: compressed size
-        complexity = len(compressed)
+        if original_size == 0:
+            return 0.0
+        
+        compressed = gzip.compress(data_bytes)
+        compressed_size = len(compressed)
+        
+        # For small arrays, compression overhead can dominate
+        # Use minimum of compressed size and original size as approximation
+        # This accounts for cases where data is not compressible or overhead dominates
+        # Also, for very small arrays (< 20 bytes), use original size as lower bound
+        if original_size < 20:
+            # For very small data, compression overhead makes it unreliable
+            # Use original size as approximation (data is likely incompressible)
+            complexity = original_size
+        else:
+            complexity = min(compressed_size, original_size)
         
         return complexity
     
@@ -157,19 +171,29 @@ class EntropyMetrics:
         Returns:
             High-order entropy value
         """
+        n = data.size if isinstance(data, np.ndarray) else len(data)
+        if n == 0:
+            return 0.0
+        
         # Calculate Shannon entropy over individual tokens/bytes
         shannon_h = self.shannon_entropy(data, base=base)
         
-        # Calculate normalized Kolmogorov complexity
-        normalized_kc = self.normalized_kolmogorov_complexity(data)
+        # Calculate Kolmogorov complexity approximation
+        kc_bytes = self.kolmogorov_complexity_approximation(data)
         
-        # High-order entropy = Shannon entropy - normalized Kolmogorov complexity
-        # Note: We need to ensure units are consistent (both in bits)
-        # KC is in bytes, so convert to bits: normalized_kc * 8
-        high_order = shannon_h - (normalized_kc * 8)
+        # Normalized KC in bits per symbol
+        # KC is in bytes, convert to bits: kc_bytes * 8, then normalize by n
+        normalized_kc_bits = (kc_bytes * 8) / n
         
-        # Ensure non-negative (though theoretically it can be negative)
-        return max(0.0, high_order)
+        # High-order entropy = Shannon entropy - normalized Kolmogorov complexity (in bits)
+        # This measures the information that can only be explained by relations between tokens
+        high_order = shannon_h - normalized_kc_bits
+        
+        # High-order entropy can be negative if data is highly compressible (low KC)
+        # or if compression overhead dominates. For meaningful interpretation,
+        # we typically want positive values, but we'll return the raw value
+        # (clamped to reasonable range to avoid extreme negatives from compression artifacts)
+        return max(-8.0, high_order)  # Allow some negative values but clamp extreme ones
     
     def information_flow(self, time_series: List[np.ndarray], 
                         window_size: int = 10) -> np.ndarray:

@@ -317,7 +317,7 @@ class BFFSymbiosis(BaseSimulation):
             mutation_type = random.choice(['insert', 'delete', 'replace'])
             instruction_set = self._get_instruction_set()
             
-            if mutation_type == 'insert' and len(code) < self.max_code_length * 3:
+            if mutation_type == 'insert' and len(code) < self.program_length * 3:
                 pos = random.randint(0, len(code))
                 code.insert(pos, random.choice(instruction_set))
             elif mutation_type == 'delete' and len(code) > 3:
@@ -335,7 +335,7 @@ class BFFSymbiosis(BaseSimulation):
                 return
             mutation_type = random.choice(['insert', 'delete', 'replace'])
             
-            if mutation_type == 'insert' and len(code) < self.max_code_length:
+            if mutation_type == 'insert' and len(code) < self.program_length:
                 pos = random.randint(0, len(code))
                 code.insert(pos, random.randint(0, 255))
             elif mutation_type == 'delete' and len(code) > 1:
@@ -354,7 +354,7 @@ class BFFSymbiosis(BaseSimulation):
             mutation_type = random.choice(['insert', 'delete', 'replace'])
             instruction_set = self._get_instruction_set()
             
-            if mutation_type == 'insert' and len(code) < self.max_code_length:
+            if mutation_type == 'insert' and len(code) < self.program_length:
                 pos = random.randint(0, len(code))
                 code.insert(pos, random.choice(instruction_set))
             elif mutation_type == 'delete' and len(code) > 1:

@@ -135,10 +135,16 @@ def generate_plots(results: List[Dict[str, Any]], output_dir: Path):
         shannon_series = result.get('shannon_entropy_series', [])
         
         if hoe_series and len(hoe_series) > 0:
+            # Ensure both series have same length
+            min_len = min(len(hoe_series), len(shannon_series))
+            hoe_series = hoe_series[:min_len]
+            shannon_series = shannon_series[:min_len]
+            
             steps = range(len(hoe_series))
             ax.plot(steps, hoe_series, label='High-Order Entropy', color='steelblue', linewidth=1.5)
-            ax.plot(steps, shannon_series, label='Shannon Entropy', color='gray', 
-                   alpha=0.5, linewidth=1, linestyle='--')
+            if len(shannon_series) == len(hoe_series):
+                ax.plot(steps, shannon_series, label='Shannon Entropy', color='gray', 
+                       alpha=0.5, linewidth=1, linestyle='--')
             ax.set_title(result['simulation'], fontsize=10)
             ax.set_xlabel('Step')
             ax.set_ylabel('Entropy (bits)')
