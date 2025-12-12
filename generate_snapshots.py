@@ -257,10 +257,11 @@ def plot_xenobots(state, ax, title):
     ax.axis('off')
 
 def plot_bff(state, ax, title):
-    """Plot BFF - show primordial soup visualization
+    """Plot BFF - show primordial soup visualization with actual characters
     
     Creates a grid visualization where each cell represents a byte value from the programs.
     Programs are arranged in rows, showing the "primordial soup" state.
+    Overlays actual characters/bytes as text on the color grid.
     """
     programs = state['programs']
     language = state.get('language', 'unknown')
@@ -277,7 +278,7 @@ def plot_bff(state, ax, title):
     # Create primordial soup grid
     # Arrange programs side-by-side in rows
     program_length = 64  # Standard BFF program length
-    num_programs_to_show = min(num_programs, 128)  # Show up to 128 programs
+    num_programs_to_show = min(num_programs, 50)  # Show fewer programs so text is readable
     
     # Calculate grid dimensions: each row is one program
     rows = num_programs_to_show
@@ -286,15 +287,73 @@ def plot_bff(state, ax, title):
     # Create grid matrix - each row is one program
     grid = np.zeros((rows, cols), dtype=np.uint8)
     
+    # Store character representations for each cell
+    char_grid = [['' for _ in range(cols)] for _ in range(rows)]
+    
     # Fill grid with program bytes (one program per row)
     for i, prog in enumerate(programs[:num_programs_to_show]):
         raw_bytes = prog.get('raw_bytes', [])
+        code_raw = prog.get('code_raw', None)  # Get raw code (before formatting)
+        
+        # Convert raw code to string if needed
+        if code_raw is None:
+            code_raw = prog.get('code', '')
+        
+        # Handle different code types
+        if isinstance(code_raw, bytes):
+            code_str = code_raw.decode('latin-1', errors='replace')  # Preserve all bytes
+        elif isinstance(code_raw, str):
+            code_str = code_raw
+        elif isinstance(code_raw, list):
+            code_str = ''.join(str(x) for x in code_raw)
+        else:
+            code_str = str(code_raw) if code_raw else ''
+        
         for j, byte_val in enumerate(raw_bytes[:cols]):
             grid[i, j] = byte_val % 256
+            
+            # Get character representation
+            if j < len(code_str):
+                char = code_str[j]
+                # Show printable characters, use hex for non-printable
+                if 32 <= ord(char) <= 126:  # Printable ASCII
+                    char_grid[i][j] = char
+                elif char == '\x00':
+                    char_grid[i][j] = '·'  # Show dot for null bytes
+                else:
+                    char_grid[i][j] = f'{byte_val:02x}'  # Hex for non-printable
+            else:
+                # Fallback: show hex if no string available
+                char_grid[i][j] = f'{byte_val:02x}'
     
     # Use a colormap that shows byte values clearly
     # 'viridis' provides good contrast for byte values
     im = ax.imshow(grid, cmap='viridis', aspect='auto', interpolation='nearest', vmin=0, vmax=255)
+    
+    # Overlay text showing actual characters/bytes
+    # Adjust font size based on number of programs and columns
+    if rows <= 20 and cols <= 64:
+        fontsize = 7
+    elif rows <= 30:
+        fontsize = 5
+    else:
+        fontsize = 4
+    
+    show_text = rows <= 50  # Only show text if not too many rows
+    
+    if show_text:
+        for i in range(rows):
+            for j in range(cols):
+                char = char_grid[i][j]
+                if char:
+                    # Choose text color based on background brightness
+                    bg_val = grid[i, j]
+                    text_color = 'white' if bg_val < 128 else 'black'
+                    # Use a subtle background for better readability
+                    ax.text(j, i, char, ha='center', va='center', 
+                           fontsize=fontsize, color=text_color, weight='bold',
+                           family='monospace', 
+                           bbox=dict(boxstyle='round,pad=0.1', facecolor='white', alpha=0.3, edgecolor='none'))
     
     # Add title with stats
     ax.set_title(f"{title} ({language})\nPrimordial Soup: {num_programs} programs", 

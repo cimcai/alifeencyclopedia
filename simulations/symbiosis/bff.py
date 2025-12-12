@@ -451,6 +451,7 @@ class BFFSymbiosis(BaseSimulation):
                 {
                     'id': p['id'],
                     'code': format_code(p['code']),
+                    'code_raw': p['code'],  # Raw code for character display
                     'raw_bytes': get_raw_bytes(p['code']),  # For visualization
                     'code_length': len(p['code']) if isinstance(p['code'], (str, list, bytes)) else 0,
                     'resources': p['resources'],
