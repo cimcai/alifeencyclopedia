@@ -13,7 +13,7 @@ This project implements a suite of artificial life simulations including:
 - **Tierra** (Digital evolution virtual machine)
 - **Avida** (Advanced digital evolution platform)
 - **Stringmol/P-Systems** (String rewriting systems)
-- **BFF Symbiosis** (Computational mutualism)
+- **BFF (BrainFuck Forever)** (Computational symbiosis in Brainfuck, Forth, SUBLEQ, Z80, and Intel 8080)
 - **Xenobots** (Biological robot simulation)
 
 Each simulation includes comprehensive metrics collection for:

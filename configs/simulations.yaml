@@ -56,12 +56,50 @@ tierra:
   slice_quantum: 100
 
 bff_symbiosis:
-  num_agents: 20
-  world_size: 100
-  resource_abundance: 1.0
-  cooperation_strength: 0.1
-  competition_strength: 0.05
+  num_programs: 20
+  language: brainfuck  # Options: brainfuck, forth, subleq, z80, 8080
+  memory_size: 30000
+  max_code_length: 100
   mutation_rate: 0.01
+  replication_threshold: 1000
+  symbiosis_benefit: 0.1
+
+# Additional BFF configurations for other languages
+bff_forth:
+  num_programs: 20
+  language: forth
+  memory_size: 10000
+  max_code_length: 100
+  mutation_rate: 0.01
+  replication_threshold: 1000
+  symbiosis_benefit: 0.1
+
+bff_subleq:
+  num_programs: 20
+  language: subleq
+  memory_size: 10000
+  max_code_length: 50
+  mutation_rate: 0.01
+  replication_threshold: 1000
+  symbiosis_benefit: 0.1
+
+bff_z80:
+  num_programs: 20
+  language: z80
+  memory_size: 65536
+  max_code_length: 100
+  mutation_rate: 0.01
+  replication_threshold: 1000
+  symbiosis_benefit: 0.1
+
+bff_8080:
+  num_programs: 20
+  language: 8080
+  memory_size: 65536
+  max_code_length: 100
+  mutation_rate: 0.01
+  replication_threshold: 1000
+  symbiosis_benefit: 0.1
 
 lenia:
   width: 100

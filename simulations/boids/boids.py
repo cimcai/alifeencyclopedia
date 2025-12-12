@@ -189,11 +189,11 @@ class Boids(BaseSimulation):
         # Normalize positions to [0, 1]
         if self.is_3d:
             normalized = self.positions / np.array([self.width, self.height, self.depth])
+            hist, _ = np.histogramdd(normalized, bins=bins)
         else:
             normalized = self.positions / np.array([self.width, self.height])
-        
-        # Calculate entropy of position distribution
-        hist, _ = np.histogramdd(normalized, bins=bins)
+            # Use 2D histogram for 2D case
+            hist, _, _ = np.histogram2d(normalized[:, 0], normalized[:, 1], bins=bins)
         hist = hist.flatten()
         hist = hist[hist > 0]  # Remove zero bins
         probs = hist / hist.sum()

@@ -142,21 +142,39 @@ config = {
 }
 ```
 
-## BFF Symbiosis
+## BFF (BrainFuck Forever) Symbiosis
 
-Computational symbiosis model where agents form mutualistic partnerships.
+Computational symbiosis model using programs in multiple languages that form mutualistic partnerships based on output complementarity.
+
+**Original Source**: Based on "Computational Life: How Well-formed, Self-replicating Programs Emerge from Simple Interaction" by Ben Laurie and others. The original BFF model has been implemented in Brainfuck, Forth, SUBLEQ, Z80, and Intel 8080. See `docs/bff_references.md` for more details.
+
+**Supported Languages:**
+- **brainfuck**: Esoteric language with 8 instructions
+- **forth**: Stack-based language
+- **subleq**: One-instruction set computer (subtract and branch)
+- **z80**: Z80 CPU machine code emulation
+- **8080**: Intel 8080 CPU machine code emulation
 
 **Configuration:**
 ```python
 config = {
-    'num_agents': 20,
-    'world_size': 100,
-    'resource_abundance': 1.0,
-    'cooperation_strength': 0.1,
-    'competition_strength': 0.05,
-    'mutation_rate': 0.01
+    'num_programs': 20,  # Number of programs
+    'language': 'brainfuck',  # Options: 'brainfuck', 'forth', 'subleq', 'z80', '8080'
+    'memory_size': 30000,  # Interpreter memory size
+    'max_code_length': 100,  # Maximum program length
+    'mutation_rate': 0.01,  # Mutation rate per instruction
+    'replication_threshold': 1000,  # Resources needed for replication
+    'symbiosis_benefit': 0.1,  # Benefit from symbiotic relationships
+    'initial_code': None  # Optional: list of initial programs
 }
 ```
+
+**Features:**
+- Multiple language interpreters/emulators
+- Programs form symbiotic relationships based on output complementarity
+- Self-replication with mutation
+- Fitness based on output diversity and code efficiency
+- Language-specific instruction sets and mutation strategies
 
 ## Lenia
 
