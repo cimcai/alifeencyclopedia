@@ -105,7 +105,7 @@ class Boids(BaseSimulation):
     
     def _calculate_alignment(self) -> np.ndarray:
         """Calculate alignment force (steer towards average heading of neighbors)"""
-        neighbor_count = np.zeros_like(self.velocities)
+        neighbor_count = np.zeros(self.num_boids)  # 1D array for counts
         sum_velocities = np.zeros_like(self.velocities)
         
         for i in range(self.num_boids):
@@ -117,7 +117,7 @@ class Boids(BaseSimulation):
                 neighbor_count[i] = np.sum(neighbors)
         
         # Avoid division by zero
-        mask = neighbor_count.sum(axis=1) > 0
+        mask = neighbor_count > 0
         alignment = np.zeros_like(self.velocities)
         if np.any(mask):
             alignment[mask] = sum_velocities[mask] / neighbor_count[mask, np.newaxis]
@@ -128,7 +128,7 @@ class Boids(BaseSimulation):
     
     def _calculate_cohesion(self) -> np.ndarray:
         """Calculate cohesion force (steer towards average position of neighbors)"""
-        neighbor_count = np.zeros_like(self.positions)
+        neighbor_count = np.zeros(self.num_boids)  # 1D array for counts
         sum_positions = np.zeros_like(self.positions)
         
         for i in range(self.num_boids):
@@ -140,7 +140,7 @@ class Boids(BaseSimulation):
                 neighbor_count[i] = np.sum(neighbors)
         
         # Avoid division by zero
-        mask = neighbor_count.sum(axis=1) > 0
+        mask = neighbor_count > 0
         cohesion = np.zeros_like(self.positions)
         if np.any(mask):
             cohesion[mask] = sum_positions[mask] / neighbor_count[mask, np.newaxis]
@@ -179,9 +179,9 @@ class Boids(BaseSimulation):
     def _limit_magnitude(self, vectors: np.ndarray, max_mag: float) -> np.ndarray:
         """Limit vector magnitudes"""
         norms = np.linalg.norm(vectors, axis=1, keepdims=True)
-        mask = norms > max_mag
+        mask = (norms > max_mag).flatten()  # Flatten mask to 1D for indexing
         if np.any(mask):
-            vectors[mask] = vectors[mask] / norms[mask] * max_mag
+            vectors[mask] = (vectors[mask].T / norms[mask].flatten()).T * max_mag
         return vectors
     
     def get_state(self) -> Dict[str, np.ndarray]:
