@@ -4,8 +4,7 @@
 Creates plots and a markdown report showing:
 - Entropy (Shannon, high-order) across all simulations
 - Computational cost (CPU time, memory) 
-- Energy consumption
-- Comparisons across step counts (5, 50, 500, 5000)
+- Comparisons across step counts (5, 50, 500)
 """
 
 import sys
@@ -35,6 +34,7 @@ from simulations.lenia import Lenia
 from simulations.stringmol import Stringmol
 from simulations.avida import Avida
 from simulations.xenobots import Xenobots
+from configs.analysis_config import DEFAULT_STEP_COUNTS
 
 SIMULATIONS = {
     'conway_2d': (Conway2D, {'width': 50, 'height': 50, 'density': 0.3}),
@@ -53,7 +53,7 @@ SIMULATIONS = {
     'bff_forth': (BFFSymbiosis, {'language': 'forth', 'num_programs': 10, 'program_length': 50}),
 }
 
-STEP_COUNTS = [5, 50, 500, 5000]
+STEP_COUNTS = DEFAULT_STEP_COUNTS
 
 
 def run_simulation_collect_metrics(sim_name: str, sim_class, config: Dict[str, Any], 
@@ -66,7 +66,6 @@ def run_simulation_collect_metrics(sim_name: str, sim_class, config: Dict[str, A
         metrics_summary = sim.get_metrics_summary()
         entropy_metrics = sim.metrics['entropy']
         computational_metrics = sim.metrics['computational']
-        energy_metrics = sim.metrics['energy']
         
         return {
             'simulation': sim_name,
@@ -79,7 +78,6 @@ def run_simulation_collect_metrics(sim_name: str, sim_class, config: Dict[str, A
                 'cpu_time': [float(x) for x in computational_metrics['cpu_time']],
                 'memory_mb': [float(x) for x in computational_metrics['memory_usage']],
                 'step_time': [float(x) for x in computational_metrics['step_times']],
-                'energy_joules': [float(x) for x in energy_metrics['estimated_joules']],
             },
             'status': 'success'
         }
@@ -112,7 +110,6 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
                     'total_cpu_time': summary.get('total_cpu_time', 0),
                     'avg_step_time': summary.get('avg_step_time', 0),
                     'max_memory_mb': summary.get('max_memory_mb', 0),
-                    'total_energy_joules': summary.get('total_energy_joules', 0),
                 })
     
     df = pd.DataFrame(all_data)
@@ -171,24 +168,7 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
     plots['computational_cost'] = plot_path.name
     print(f"  ✓ Generated: {plot_path.name}")
     
-    # 4. Energy Consumption
-    fig, ax = plt.subplots(figsize=(14, 8))
-    pivot_energy = df.pivot_table(values='total_energy_joules', index='simulation', columns='steps')
-    pivot_energy.plot(kind='bar', ax=ax, width=0.8, logy=True, color=green_colors)
-    ax.set_xlabel('Simulation', fontsize=12)
-    ax.set_ylabel('Total Energy (Joules, log scale)', fontsize=12)
-    ax.set_title('Energy Consumption Across Step Counts', fontsize=14, weight='bold')
-    ax.legend(title='Steps', labels=[f'{s} steps' for s in STEP_COUNTS])
-    ax.tick_params(axis='x', rotation=45)
-    ax.grid(True, alpha=0.3, axis='y')
-    plt.tight_layout()
-    plot_path = output_dir / 'energy_consumption_comparison.png'
-    plt.savefig(plot_path, dpi=150, bbox_inches='tight')
-    plt.close()
-    plots['energy'] = plot_path.name
-    print(f"  ✓ Generated: {plot_path.name}")
-    
-    # 5. Memory Usage
+    # 4. Memory Usage
     fig, ax = plt.subplots(figsize=(14, 8))
     pivot_memory = df.pivot_table(values='max_memory_mb', index='simulation', columns='steps')
     pivot_memory.plot(kind='bar', ax=ax, width=0.8, color=green_colors)
@@ -205,13 +185,13 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
     plots['memory'] = plot_path.name
     print(f"  ✓ Generated: {plot_path.name}")
     
-    # 6. Shannon vs High-Order Entropy Scatter (for 5000 steps)
-    results_5000 = [r for r in all_results.get(5000, []) if r['status'] == 'success']
-    if results_5000:
+    # 5. Shannon vs High-Order Entropy Scatter (for 500 steps)
+    results_500 = [r for r in all_results.get(500, []) if r['status'] == 'success']
+    if results_500:
         fig, ax = plt.subplots(figsize=(10, 8))
-        shannon_vals = [r['summary'].get('avg_entropy', 0) for r in results_5000]
-        hoe_vals = [r['summary'].get('avg_high_order_entropy', 0) for r in results_5000]
-        sim_names = [r['simulation'] for r in results_5000]
+        shannon_vals = [r['summary'].get('avg_entropy', 0) for r in results_500]
+        hoe_vals = [r['summary'].get('avg_high_order_entropy', 0) for r in results_500]
+        sim_names = [r['simulation'] for r in results_500]
         
         # Use greenscale colormap
         from matplotlib.colors import LinearSegmentedColormap
@@ -219,7 +199,7 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
             ['#004d00', '#006600', '#008000', '#00b300', '#00cc00', '#00e600', '#00ff00'])
         
         scatter = ax.scatter(shannon_vals, hoe_vals, s=100, alpha=0.6, 
-                           c=range(len(results_5000)), cmap=greens_cmap, 
+                           c=range(len(results_500)), cmap=greens_cmap, 
                            edgecolors='black', linewidth=1)
         
         for i, name in enumerate(sim_names):
@@ -231,7 +211,7 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
         
         ax.set_xlabel('Average Shannon Entropy (bits)', fontsize=12)
         ax.set_ylabel('Average High-Order Entropy (bits)', fontsize=12)
-        ax.set_title('Shannon vs High-Order Entropy (5000 steps)', fontsize=14, weight='bold')
+        ax.set_title('Shannon vs High-Order Entropy (500 steps)', fontsize=14, weight='bold')
         ax.legend()
         ax.grid(True, alpha=0.3)
         plt.tight_layout()
@@ -298,7 +278,6 @@ def generate_markdown_report(all_results: Dict[int, List[Dict[str, Any]]],
                     'avg_shannon_entropy': summary.get('avg_entropy', 0),
                     'avg_high_order_entropy': summary.get('avg_high_order_entropy', 0),
                     'total_cpu_time': summary.get('total_cpu_time', 0),
-                    'total_energy_joules': summary.get('total_energy_joules', 0),
                     'max_memory_mb': summary.get('max_memory_mb', 0),
                 })
     
@@ -308,14 +287,13 @@ def generate_markdown_report(all_results: Dict[int, List[Dict[str, Any]]],
 
 Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
 
-This report presents comprehensive metrics analysis across all artificial life simulations at multiple step counts (5, 50, 500, 5000 steps).
+This report presents comprehensive metrics analysis across all artificial life simulations at multiple step counts ({', '.join(map(str, STEP_COUNTS))} steps).
 
 ## Overview
 
 We analyze {len(SIMULATIONS)} different computational life forms across {len(STEP_COUNTS)} different step counts, measuring:
 - **Entropy**: Shannon entropy and high-order entropy (captures information from relations between tokens)
 - **Computational Cost**: CPU time and memory usage
-- **Energy Consumption**: Estimated energy usage
 
 ## Metrics Plots
 
@@ -339,12 +317,6 @@ Total CPU time required for each simulation across different step counts.
 
 ![Computational Cost]({plots['computational_cost']})
 
-### Energy Consumption
-
-Estimated energy consumption (in Joules) for each simulation.
-
-![Energy Consumption]({plots['energy']})
-
 ### Memory Usage
 
 Maximum memory usage during simulation execution.
@@ -353,7 +325,7 @@ Maximum memory usage during simulation execution.
 
 ### Shannon vs High-Order Entropy
 
-Relationship between Shannon entropy and high-order entropy at 5000 steps.
+Relationship between Shannon entropy and high-order entropy at 500 steps.
 
 ![Shannon vs High-Order Entropy]({plots['shannon_vs_hoe']})
 
@@ -379,7 +351,6 @@ Time series showing how high-order entropy evolves over time for selected simula
 - **Average Shannon Entropy**: {step_data['avg_shannon_entropy'].mean():.4f} bits (std: {step_data['avg_shannon_entropy'].std():.4f})
 - **Average High-Order Entropy**: {step_data['avg_high_order_entropy'].mean():.4f} bits (std: {step_data['avg_high_order_entropy'].std():.4f})
 - **Total CPU Time**: {step_data['total_cpu_time'].sum():.4f} seconds
-- **Total Energy**: {step_data['total_energy_joules'].sum():.6f} Joules
 - **Max Memory**: {step_data['max_memory_mb'].max():.2f} MB
 
 """
@@ -388,27 +359,27 @@ Time series showing how high-order entropy evolves over time for selected simula
     md_content += """
 ## Top Simulations by Metric
 
-### Highest Shannon Entropy (5000 steps)
+### Highest Shannon Entropy (500 steps)
 """
-    
-    data_5000 = df[df['steps'] == 5000].nlargest(5, 'avg_shannon_entropy')
-    for _, row in data_5000.iterrows():
+
+    data_500 = df[df['steps'] == 500].nlargest(5, 'avg_shannon_entropy')
+    for _, row in data_500.iterrows():
         md_content += f"- **{row['simulation']}**: {row['avg_shannon_entropy']:.4f} bits\n"
-    
+
     md_content += """
-### Highest High-Order Entropy (5000 steps)
+### Highest High-Order Entropy (500 steps)
 """
-    
-    data_5000_hoe = df[df['steps'] == 5000].nlargest(5, 'avg_high_order_entropy')
-    for _, row in data_5000_hoe.iterrows():
+
+    data_500_hoe = df[df['steps'] == 500].nlargest(5, 'avg_high_order_entropy')
+    for _, row in data_500_hoe.iterrows():
         md_content += f"- **{row['simulation']}**: {row['avg_high_order_entropy']:.4f} bits\n"
-    
+
     md_content += """
-### Most Computationally Expensive (5000 steps)
+### Most Computationally Expensive (500 steps)
 """
-    
-    data_5000_cpu = df[df['steps'] == 5000].nlargest(5, 'total_cpu_time')
-    for _, row in data_5000_cpu.iterrows():
+
+    data_500_cpu = df[df['steps'] == 500].nlargest(5, 'total_cpu_time')
+    for _, row in data_500_cpu.iterrows():
         md_content += f"- **{row['simulation']}**: {row['total_cpu_time']:.4f} seconds\n"
     
     md_content += f"""
@@ -423,8 +394,7 @@ Complete data is available in:
 
 - High-order entropy can be negative when data is highly compressible (normalized Kolmogorov complexity > Shannon entropy)
 - Computational cost scales approximately linearly with step count for most simulations
-- Energy estimates are rough approximations based on CPU time and assumed power consumption
-- Some simulations (boids, tierra at 5000 steps) may fail due to implementation bugs
+- Some simulations may fail due to implementation bugs
 """
     
     # Save markdown

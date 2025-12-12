@@ -29,6 +29,7 @@ from simulations.lenia import Lenia
 from simulations.stringmol import Stringmol
 from simulations.avida import Avida
 from simulations.xenobots import Xenobots
+from configs.analysis_config import DEFAULT_STEP_COUNTS
 
 SIMULATIONS = {
     'conway_2d': (Conway2D, {'width': 50, 'height': 50, 'density': 0.3}),
@@ -47,7 +48,7 @@ SIMULATIONS = {
     'bff_forth': (BFFSymbiosis, {'language': 'forth', 'num_programs': 10, 'program_length': 50}),
 }
 
-STEP_COUNTS = [5, 50, 500, 5000]
+STEP_COUNTS = DEFAULT_STEP_COUNTS
 
 
 def run_simulation_collect_all_metrics(sim_name: str, sim_class, config: Dict[str, Any], 

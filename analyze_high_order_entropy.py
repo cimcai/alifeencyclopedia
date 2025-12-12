@@ -30,6 +30,7 @@ from simulations.lenia import Lenia
 from simulations.stringmol import Stringmol
 from simulations.avida import Avida
 from simulations.xenobots import Xenobots
+from configs.analysis_config import DEFAULT_STEP_COUNTS
 
 SIMULATIONS = {
     'conway_2d': (Conway2D, {'width': 50, 'height': 50, 'density': 0.3}),
@@ -302,8 +303,8 @@ def main():
     output_dir = Path('data/processed/high_order_entropy')
     output_dir.mkdir(parents=True, exist_ok=True)
     
-    # Run at multiple step counts: 5, 50, 500, 5000
-    steps_list = [5, 50, 500, 5000]
+    # Run at default step counts
+    steps_list = DEFAULT_STEP_COUNTS
     
     all_results = {}
     

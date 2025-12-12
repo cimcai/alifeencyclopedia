@@ -23,6 +23,7 @@ from simulations.lenia import Lenia
 from simulations.stringmol import Stringmol
 from simulations.avida import Avida
 from simulations.xenobots import Xenobots
+from configs.analysis_config import SNAPSHOT_STEP_COUNTS
 
 SIMULATIONS = {
     'conway_2d': (Conway2D, {'width': 100, 'height': 100, 'density': 0.3}),
@@ -418,8 +419,8 @@ def analyze_image_compression(image_path: Path) -> Dict[str, Any]:
 
 def main():
     """Main function"""
-    # Generate snapshots at 5, 50, 500, and 5000 steps (matching metrics analysis)
-    steps_list = [5, 50, 500, 5000]
+    # Generate snapshots at default step counts
+    steps_list = SNAPSHOT_STEP_COUNTS
     
     if len(sys.argv) > 1:
         # If user specifies steps, use that

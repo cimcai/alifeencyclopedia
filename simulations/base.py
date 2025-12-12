@@ -36,10 +36,6 @@ class BaseSimulation(ABC):
                 'memory_usage': [],
                 'step_times': []
             },
-            'energy': {
-                'estimated_joules': [],
-                'cpu_cycles': []
-            },
             'entropy': {
                 'shannon_entropy': [],
                 'state_space_volume': [],
@@ -102,7 +98,7 @@ class BaseSimulation(ABC):
         self.running = False
     
     def _collect_metrics(self, step_start_time: float, step_end_time: float):
-        """Collect computational, energy, and entropy metrics"""
+        """Collect computational and entropy metrics"""
         # Computational metrics
         step_time = step_end_time - step_start_time
         if PSUTIL_AVAILABLE and self.process:
@@ -113,17 +109,6 @@ class BaseSimulation(ABC):
         self.metrics['computational']['step_times'].append(step_time)
         self.metrics['computational']['cpu_time'].append(sum(self.metrics['computational']['step_times']))
         self.metrics['computational']['memory_usage'].append(memory_used)
-        
-        # Energy estimation (rough approximation)
-        # Assuming ~3GHz CPU, ~1W per GHz for rough estimate
-        # Energy (Joules) = Power (Watts) × Time (seconds)
-        cpu_freq_ghz = 3.0  # Default assumption
-        power_watts = cpu_freq_ghz * 1.0  # 1 Watt per GHz (simplified model)
-        cpu_cycles = step_time * cpu_freq_ghz * 1e9
-        estimated_joules = power_watts * step_time  # Energy = Power × Time
-        
-        self.metrics['energy']['cpu_cycles'].append(cpu_cycles)
-        self.metrics['energy']['estimated_joules'].append(estimated_joules)
         
         # Entropy metrics
         try:
@@ -210,7 +195,6 @@ class BaseSimulation(ABC):
     def get_metrics_summary(self) -> Dict[str, Any]:
         """Get summary of collected metrics"""
         comp = self.metrics['computational']
-        energy = self.metrics['energy']
         entropy = self.metrics['entropy']
         
         summary = {
@@ -218,7 +202,6 @@ class BaseSimulation(ABC):
             'total_cpu_time': comp['cpu_time'][-1] if comp['cpu_time'] else 0.0,
             'avg_step_time': np.mean(comp['step_times']) if comp['step_times'] else 0.0,
             'max_memory_mb': max(comp['memory_usage']) if comp['memory_usage'] else 0.0,
-            'total_energy_joules': sum(energy['estimated_joules']) if energy['estimated_joules'] else 0.0,
             'avg_entropy': np.mean(entropy['shannon_entropy']) if entropy['shannon_entropy'] else 0.0,
             'final_entropy': entropy['shannon_entropy'][-1] if entropy['shannon_entropy'] else 0.0,
             'avg_high_order_entropy': np.mean(entropy['high_order_entropy']) if entropy['high_order_entropy'] else 0.0,
@@ -234,10 +217,6 @@ class BaseSimulation(ABC):
                 'cpu_time': [],
                 'memory_usage': [],
                 'step_times': []
-            },
-            'energy': {
-                'estimated_joules': [],
-                'cpu_cycles': []
             },
             'entropy': {
                 'shannon_entropy': [],
