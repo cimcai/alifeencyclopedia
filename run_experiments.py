@@ -11,7 +11,7 @@ from datetime import datetime
 
 # Import simulations
 from simulations.conway import Conway2D, Conway3D
-from simulations.cellular_automata import Rule110, LangtonLoops, Wireworld
+from simulations.cellular_automata import Rule30, Rule110, LangtonLoops, Wireworld
 from simulations.boids import Boids
 from simulations.genetic_algorithms import GeneticAlgorithm
 from simulations.tierra import Tierra
@@ -30,6 +30,7 @@ from configs import load_config, get_simulation_config
 SIMULATION_CLASSES = {
     'conway_2d': Conway2D,
     'conway_3d': Conway3D,
+    'rule30': Rule30,
     'rule110': Rule110,
     'langton_loops': LangtonLoops,
     'wireworld': Wireworld,

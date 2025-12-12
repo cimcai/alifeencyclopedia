@@ -1,4 +1,13 @@
-"""Xenobots - Biological robot simulation based on Xenopus cells"""
+"""Xenobots - Simplified simulation inspired by Xenopus cell-based robots
+
+NOTE: This is a SIMPLIFIED CONCEPTUAL SIMULATION, not a biologically accurate model.
+See docs/xenobots_references.md for details on what's from the source material vs simplified.
+
+Original research:
+Kriegman, S., Blackiston, D., Levin, M., & Bongard, J. (2020). 
+A scalable pipeline for designing reconfigurable organisms. 
+Proceedings of the National Academy of Sciences, 117(4), 1853-1859.
+"""
 
 import numpy as np
 from scipy.spatial.distance import cdist
@@ -7,7 +16,12 @@ from typing import Dict, Any, Optional, List, Tuple
 
 
 class Xenobots(BaseSimulation):
-    """Xenobots - Simulation of biological robots made from living cells"""
+    """Xenobots - Simplified simulation inspired by biological robots made from living cells
+    
+    WARNING: This implementation uses simplified physics and does NOT accurately model
+    the biological mechanisms described in the original Xenobots research paper.
+    See docs/xenobots_references.md for implementation details and limitations.
+    """
     
     def __init__(self, config: Optional[Dict[str, Any]] = None):
         """

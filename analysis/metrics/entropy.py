@@ -109,7 +109,7 @@ class EntropyMetrics:
             data: Input data
         
         Returns:
-            Approximate complexity (compressed size)
+            Approximate complexity (compressed size in bytes)
         """
         # Simple approximation: use gzip compression ratio
         import gzip
@@ -121,6 +121,55 @@ class EntropyMetrics:
         complexity = len(compressed)
         
         return complexity
+    
+    def normalized_kolmogorov_complexity(self, data: np.ndarray) -> float:
+        """
+        Calculate normalized Kolmogorov complexity (KC / n)
+        
+        Args:
+            data: Input data
+        
+        Returns:
+            Normalized complexity (complexity divided by length)
+        """
+        n = data.size if isinstance(data, np.ndarray) else len(data)
+        if n == 0:
+            return 0.0
+        
+        kc = self.kolmogorov_complexity_approximation(data)
+        return kc / n
+    
+    def high_order_entropy(self, data: np.ndarray, base: int = 2) -> float:
+        """
+        Calculate high-order entropy: H_shannon - KC_normalized
+        
+        High-order entropy captures information that can only be explained by
+        relations between different characters/tokens, factoring out information
+        that comes from sampling i.i.d. variables.
+        
+        Definition from: "Computational Life: How Well-formed, Self-replicating 
+        Programs Emerge from Simple Interaction" (arXiv:2406.19108)
+        
+        Args:
+            data: Input data (will be treated as sequence of tokens/bytes)
+            base: Logarithm base (2 for bits)
+        
+        Returns:
+            High-order entropy value
+        """
+        # Calculate Shannon entropy over individual tokens/bytes
+        shannon_h = self.shannon_entropy(data, base=base)
+        
+        # Calculate normalized Kolmogorov complexity
+        normalized_kc = self.normalized_kolmogorov_complexity(data)
+        
+        # High-order entropy = Shannon entropy - normalized Kolmogorov complexity
+        # Note: We need to ensure units are consistent (both in bits)
+        # KC is in bytes, so convert to bits: normalized_kc * 8
+        high_order = shannon_h - (normalized_kc * 8)
+        
+        # Ensure non-negative (though theoretically it can be negative)
+        return max(0.0, high_order)
     
     def information_flow(self, time_series: List[np.ndarray], 
                         window_size: int = 10) -> np.ndarray:

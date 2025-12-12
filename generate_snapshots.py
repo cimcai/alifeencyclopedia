@@ -7,12 +7,13 @@ sys.path.insert(0, '.')
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
+from mpl_toolkits.mplot3d import Axes3D
 from pathlib import Path
 from typing import Dict, Any
 
 # Import simulations
 from simulations.conway import Conway2D, Conway3D
-from simulations.cellular_automata import Rule110, LangtonLoops, Wireworld
+from simulations.cellular_automata import Rule30, Rule110, LangtonLoops, Wireworld
 from simulations.boids import Boids
 from simulations.genetic_algorithms import GeneticAlgorithm
 from simulations.tierra import Tierra
@@ -25,6 +26,7 @@ from simulations.xenobots import Xenobots
 SIMULATIONS = {
     'conway_2d': (Conway2D, {'width': 100, 'height': 100, 'density': 0.3}),
     'conway_3d': (Conway3D, {'width': 30, 'height': 30, 'depth': 30, 'density': 0.2}),
+    'rule30': (Rule30, {'width': 200, 'density': 0.5}),
     'rule110': (Rule110, {'width': 200, 'density': 0.5}),
     'langton_loops': (LangtonLoops, {'width': 100, 'height': 100}),
     'wireworld': (Wireworld, {'width': 100, 'height': 100, 'num_electrons': 5}),
@@ -46,11 +48,47 @@ def plot_conway_2d(state, ax, title):
     ax.axis('off')
 
 def plot_conway_3d(state, ax, title):
-    """Plot 3D Conway's Game of Life (2D slice)"""
-    # Show middle slice
-    mid_slice = state[state.shape[0] // 2, :, :]
-    ax.imshow(mid_slice, cmap='binary', origin='lower', interpolation='nearest')
-    ax.set_title(f"{title} (middle slice)", fontsize=12)
+    """Plot 3D Conway's Game of Life using 3D voxel visualization"""
+    # Get dimensions (state is depth x height x width)
+    depth, height, width = state.shape
+    
+    # Find all live cells
+    live_cells = np.where(state == 1)
+    num_live = len(live_cells[0])
+    
+    if num_live > 0:
+        # Create voxel array - only show live cells
+        # Note: voxels expects (x, y, z) but state is (z, y, x), so we transpose
+        voxels = np.zeros((width, height, depth), dtype=bool)
+        # Map from (z, y, x) to (x, y, z)
+        for z, y, x in zip(live_cells[0], live_cells[1], live_cells[2]):
+            voxels[x, y, z] = True
+        
+        # Plot voxels with nice colors
+        ax.voxels(voxels, facecolors='#1f77b4', edgecolors='#000000', alpha=0.9, linewidth=0.1)
+    
+    # Set labels and title
+    ax.set_xlabel('X', fontsize=10)
+    ax.set_ylabel('Y', fontsize=10)
+    ax.set_zlabel('Z', fontsize=10)
+    ax.set_title(f"{title}\nLive cells: {num_live} / {depth * height * width}", fontsize=12)
+    
+    # Set limits
+    ax.set_xlim(0, width)
+    ax.set_ylim(0, height)
+    ax.set_zlim(0, depth)
+    
+    # Set viewing angle for better visualization
+    ax.view_init(elev=20, azim=45)
+
+def plot_rule30(state, ax, title):
+    """Plot Rule 30 1D CA"""
+    # Show as 1D line
+    ax.plot(state, 'k-', linewidth=0.5)
+    ax.fill_between(range(len(state)), state, alpha=0.3)
+    ax.set_title(title, fontsize=12)
+    ax.set_xlim(0, len(state))
+    ax.set_ylim(-0.1, 1.1)
     ax.axis('off')
 
 def plot_rule110(state, ax, title):
@@ -94,16 +132,30 @@ def plot_boids(state, ax, title):
     ax.axis('off')
 
 def plot_genetic_algorithm(state, ax, title):
-    """Plot Genetic Algorithm population"""
+    """Plot Genetic Algorithm population - show genomes as heatmap"""
     population = state['population']
     fitness_scores = state['fitness_scores']
     
-    # Show fitness distribution
-    ax.hist(fitness_scores, bins=20, color='green', alpha=0.7, edgecolor='black')
-    ax.set_title(f"{title}\nBest: {state['best_fitness']:.3f}, Avg: {state['avg_fitness']:.3f}", fontsize=12)
-    ax.set_xlabel('Fitness')
-    ax.set_ylabel('Count')
-    ax.grid(True, alpha=0.3)
+    # Show genomes as heatmap
+    # Limit to first 50 individuals for readability
+    display_pop = population[:50] if len(population) > 50 else population
+    display_fitness = fitness_scores[:50] if len(fitness_scores) > 50 else fitness_scores
+    
+    # Sort by fitness for better visualization (best at top)
+    if len(display_pop) > 0:
+        sorted_indices = np.argsort(display_fitness)[::-1]
+        sorted_pop = display_pop[sorted_indices]
+        
+        # Create heatmap of genomes
+        im = ax.imshow(sorted_pop, aspect='auto', cmap='viridis', interpolation='nearest')
+        
+        # Color bar
+        plt.colorbar(im, ax=ax, label='Gene Value')
+    
+    ax.set_title(f"{title}\nGen: {state['generation']}, Best: {state['best_fitness']:.3f}, Avg: {state['avg_fitness']:.3f}", fontsize=12)
+    ax.set_xlabel('Gene Position')
+    ax.set_ylabel('Individual (sorted by fitness)')
+    ax.set_yticks([])  # Hide y-axis ticks for cleaner look
 
 def plot_tierra(state, ax, title):
     """Plot Tierra memory state"""
@@ -128,15 +180,31 @@ def plot_lenia(state, ax, title):
     ax.axis('off')
 
 def plot_stringmol(state, ax, title):
-    """Plot Stringmol string lengths"""
+    """Plot Stringmol - show actual strings"""
     strings = state['strings']
-    lengths = [len(s) for s in strings]
     
-    ax.hist(lengths, bins=20, color='purple', alpha=0.7, edgecolor='black')
-    ax.set_title(f"{title}\nStrings: {state['num_strings']}, Avg Length: {state['avg_length']:.1f}", fontsize=12)
-    ax.set_xlabel('String Length')
-    ax.set_ylabel('Count')
-    ax.grid(True, alpha=0.3)
+    # Display strings as text
+    ax.axis('off')
+    
+    # Show up to 20 strings, one per line
+    display_strings = strings[:20] if len(strings) > 20 else strings
+    
+    # Create text display
+    y_pos = 0.95
+    line_height = 0.04
+    
+    ax.text(0.5, 1.0, f"{title}\n{state['num_strings']} strings, Avg Length: {state['avg_length']:.1f}", 
+            ha='center', va='top', fontsize=14, weight='bold', transform=ax.transAxes)
+    
+    for i, s in enumerate(display_strings):
+        # Truncate long strings for display
+        display_str = s if len(s) <= 60 else s[:57] + '...'
+        ax.text(0.05, y_pos - i * line_height, f"{i+1:2d}. {display_str}", 
+                ha='left', va='top', fontsize=9, family='monospace', transform=ax.transAxes)
+    
+    if len(strings) > 20:
+        ax.text(0.5, y_pos - 20 * line_height, f"... and {len(strings) - 20} more strings", 
+                ha='center', va='top', fontsize=9, style='italic', transform=ax.transAxes)
 
 def plot_avida(state, ax, title):
     """Plot Avida memory state"""
@@ -177,18 +245,51 @@ def plot_xenobots(state, ax, title):
     ax.axis('off')
 
 def plot_bff(state, ax, title):
-    """Plot BFF program states"""
+    """Plot BFF - show actual code"""
     programs = state['programs']
+    language = state.get('language', 'unknown')
     
-    # Show code length distribution
-    code_lengths = [p['code_length'] for p in programs]
-    fitnesses = [p['fitness'] for p in programs]
+    # Display code as text
+    ax.axis('off')
     
-    ax.scatter(code_lengths, fitnesses, alpha=0.6, s=50, c='orange')
-    ax.set_title(f"{title}\nPrograms: {state['num_programs']}, Partnerships: {state['num_partnerships']}", fontsize=12)
-    ax.set_xlabel('Code Length')
-    ax.set_ylabel('Fitness')
-    ax.grid(True, alpha=0.3)
+    # Show up to 15 programs with their code
+    display_programs = programs[:15] if len(programs) > 15 else programs
+    
+    # Sort by fitness (best first)
+    sorted_programs = sorted(display_programs, key=lambda p: p['fitness'], reverse=True)
+    
+    # Header
+    ax.text(0.5, 1.0, f"{title} ({language})\n{state['num_programs']} programs, {state['num_partnerships']} partnerships", 
+            ha='center', va='top', fontsize=14, weight='bold', transform=ax.transAxes)
+    
+    # Display each program's code
+    y_pos = 0.92
+    line_height = 0.055
+    
+    for i, prog in enumerate(sorted_programs):
+        code = prog['code']
+        fitness = prog['fitness']
+        partners = prog['num_partners']
+        age = prog['age']
+        
+        # Truncate long code for display
+        if len(code) > 50:
+            display_code = code[:47] + '...'
+        else:
+            display_code = code
+        
+        # Format program info
+        info_text = f"P{prog['id']}: fit={fitness:.3f}, partners={partners}, age={age}"
+        code_text = f"  Code: {display_code}"
+        
+        ax.text(0.05, y_pos - i * line_height, info_text, 
+                ha='left', va='top', fontsize=8, weight='bold', transform=ax.transAxes)
+        ax.text(0.05, y_pos - i * line_height - 0.015, code_text, 
+                ha='left', va='top', fontsize=7, family='monospace', transform=ax.transAxes)
+    
+    if len(programs) > 15:
+        ax.text(0.5, y_pos - 15 * line_height, f"... and {len(programs) - 15} more programs", 
+                ha='center', va='top', fontsize=9, style='italic', transform=ax.transAxes)
 
 def generate_snapshots(steps: int = 50, output_dir: str = 'data/processed/snapshots'):
     """Generate snapshots of all simulations"""
@@ -202,6 +303,7 @@ def generate_snapshots(steps: int = 50, output_dir: str = 'data/processed/snapsh
     plot_functions = {
         'conway_2d': plot_conway_2d,
         'conway_3d': plot_conway_3d,
+        'rule30': plot_rule30,
         'rule110': plot_rule110,
         'langton_loops': plot_langton_loops,
         'wireworld': plot_wireworld,
@@ -225,16 +327,21 @@ def generate_snapshots(steps: int = 50, output_dir: str = 'data/processed/snapsh
             sim.run(steps=steps, collect_metrics=True)
             state = sim.get_state()
             
-            # Create figure
-            fig, ax = plt.subplots(figsize=(8, 8))
-            
             # Get appropriate plot function
             plot_func = plot_functions.get(sim_name, plot_conway_2d)
+            
+            # Create figure - use 3D projection for Conway 3D
+            # Smaller tile size for gallery view
+            if sim_name == 'conway_3d':
+                fig = plt.figure(figsize=(6, 6))
+                ax = fig.add_subplot(111, projection='3d')
+            else:
+                fig, ax = plt.subplots(figsize=(5, 5))
             
             # Plot
             if sim_name in ['conway_2d', 'conway_3d', 'langton_loops', 'wireworld', 'lenia']:
                 plot_func(state, ax, sim_name.replace('_', ' ').title())
-            elif sim_name == 'rule110':
+            elif sim_name in ['rule30', 'rule110']:
                 plot_func(state, ax, sim_name.replace('_', ' ').title())
             elif sim_name == 'boids':
                 state_with_size = state.copy()
@@ -263,11 +370,18 @@ def generate_snapshots(steps: int = 50, output_dir: str = 'data/processed/snapsh
 
 def main():
     """Main function"""
-    steps = 50
-    if len(sys.argv) > 1:
-        steps = int(sys.argv[1])
+    # Generate snapshots at both 50 and 500 steps
+    steps_list = [50, 500]
     
-    generate_snapshots(steps=steps)
+    if len(sys.argv) > 1:
+        # If user specifies steps, use that
+        steps_list = [int(sys.argv[1])]
+    
+    for steps in steps_list:
+        print(f"\n{'='*70}")
+        print(f"Generating snapshots at {steps} steps")
+        print(f"{'='*70}\n")
+        generate_snapshots(steps=steps)
 
 if __name__ == '__main__':
     main()

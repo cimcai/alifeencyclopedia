@@ -6,7 +6,7 @@ A comprehensive framework for running and analyzing major artificial life simula
 
 This project implements a suite of artificial life simulations including:
 - **Conway's Game of Life** (2D and 3D variants)
-- **Cellular Automata** (Rule 110, Langton's Loops, Wireworld)
+- **Cellular Automata** (Rule 30, Rule 110, Langton's Loops, Wireworld)
 - **Lenia** (Continuous cellular automaton)
 - **Boids** (Flocking behavior)
 - **Genetic Algorithms** (Evolutionary systems)

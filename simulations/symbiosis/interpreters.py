@@ -5,80 +5,140 @@ import random
 
 
 class BrainfuckInterpreter:
-    """Simple Brainfuck interpreter for BFF model"""
+    """Extended Brainfuck interpreter for BFF model
+    
+    Implements the extended Brainfuck variant from:
+    "Computational Life: How Well-formed, Self-replicating Programs Emerge from Simple Interaction"
+    arXiv:2406.19108
+    
+    Key differences from standard Brainfuck:
+    - Data and instruction tapes are the SAME (self-modifying)
+    - Two heads: head0 (data pointer) and head1 (write pointer)
+    - No I/O streams - replaced with copy operations between heads
+    - Modified instruction set with { } for head1 movement
+    """
     
     def __init__(self, memory_size: int = 30000):
         self.memory_size = memory_size
-        self.instruction_set = ['>', '<', '+', '-', '.', ',', '[', ']']
+        # BFF instruction set: < > { } - + . , [ ]
+        self.instruction_set = ['<', '>', '{', '}', '-', '+', '.', ',', '[', ']']
     
-    def execute(self, code: str, input_data: List[int] = None, max_steps: int = 10000) -> Tuple[List[int], int, bool]:
+    def execute(self, code: str, max_steps: int = 8192) -> Tuple[List[int], int, bool]:
         """
-        Execute Brainfuck code
+        Execute extended Brainfuck (BFF) code
+        
+        The code string IS the tape - programs modify themselves during execution.
+        Tape is initialized to zero, then code bytes are written to it.
+        
+        Instruction set:
+        - < : head0 = head0 - 1
+        - > : head0 = head0 + 1
+        - { : head1 = head1 - 1
+        - } : head1 = head1 + 1
+        - - : tape[head0] = tape[head0] - 1
+        - + : tape[head0] = tape[head0] + 1
+        - . : tape[head1] = tape[head0] (copy from head0 to head1)
+        - , : tape[head0] = tape[head1] (copy from head1 to head0)
+        - [ : if (tape[head0] == 0): jump forwards to matching ]
+        - ] : if (tape[head0] != 0): jump backwards to matching [
+        - Any other character: no-operation (NOP)
+        
+        Args:
+            code: Program code (will be written to tape)
+            max_steps: Maximum execution steps (default: 2^13 = 8192 as in paper)
         
         Returns:
             (output, steps_executed, success)
+            Note: output is empty list (no I/O streams in BFF)
         """
-        if input_data is None:
-            input_data = []
+        # Initialize tape to zero, then write code bytes
+        tape = [0] * self.memory_size
+        code_bytes = [ord(c) if isinstance(c, str) else c for c in code]
+        tape_len = min(len(code_bytes), self.memory_size)
+        tape[:tape_len] = code_bytes[:tape_len]
         
-        memory = [0] * self.memory_size
-        pointer = 0
-        code_ptr = 0
-        output = []
-        input_ptr = 0
+        # Two heads as per BFF specification
+        head0 = 0  # Data pointer (read/write)
+        head1 = 0  # Write pointer (for copy operations)
+        ip = 0     # Instruction pointer (starts at 0)
+        
         steps = 0
         success = True
         
-        # Find matching brackets
-        bracket_stack = []
+        # Find matching brackets [ ]
         bracket_pairs = {}
-        for i, char in enumerate(code):
-            if char == '[':
+        bracket_stack = []
+        for i in range(min(len(tape), self.memory_size)):
+            if tape[i] == ord('['):
                 bracket_stack.append(i)
-            elif char == ']':
+            elif tape[i] == ord(']'):
                 if not bracket_stack:
+                    # Unmatched closing bracket - program terminates
                     success = False
                     break
                 start = bracket_stack.pop()
                 bracket_pairs[start] = i
                 bracket_pairs[i] = start
         
-        if bracket_stack:  # Unmatched brackets
+        if bracket_stack:  # Unmatched opening brackets
             success = False
         
         if not success:
-            return (output, steps, False)
+            return ([], steps, False)
         
-        while code_ptr < len(code) and steps < max_steps:
-            char = code[code_ptr]
+        # Execute program
+        while ip >= 0 and ip < self.memory_size and steps < max_steps:
             steps += 1
+            instruction = tape[ip]
             
-            if char == '>':
-                pointer = (pointer + 1) % self.memory_size
-            elif char == '<':
-                pointer = (pointer - 1) % self.memory_size
-            elif char == '+':
-                memory[pointer] = (memory[pointer] + 1) % 256
-            elif char == '-':
-                memory[pointer] = (memory[pointer] - 1) % 256
-            elif char == '.':
-                output.append(memory[pointer])
-            elif char == ',':
-                if input_ptr < len(input_data):
-                    memory[pointer] = input_data[input_ptr]
-                    input_ptr += 1
-                else:
-                    memory[pointer] = 0
-            elif char == '[':
-                if memory[pointer] == 0:
-                    code_ptr = bracket_pairs[code_ptr]
-            elif char == ']':
-                if memory[pointer] != 0:
-                    code_ptr = bracket_pairs[code_ptr]
+            # Map instruction byte to operation
+            if instruction == ord('<'):
+                # head0 = head0 - 1
+                head0 = (head0 - 1) % self.memory_size
+            elif instruction == ord('>'):
+                # head0 = head0 + 1
+                head0 = (head0 + 1) % self.memory_size
+            elif instruction == ord('{'):
+                # head1 = head1 - 1
+                head1 = (head1 - 1) % self.memory_size
+            elif instruction == ord('}'):
+                # head1 = head1 + 1
+                head1 = (head1 + 1) % self.memory_size
+            elif instruction == ord('-'):
+                # tape[head0] = tape[head0] - 1
+                tape[head0] = (tape[head0] - 1) % 256
+            elif instruction == ord('+'):
+                # tape[head0] = tape[head0] + 1
+                tape[head0] = (tape[head0] + 1) % 256
+            elif instruction == ord('.'):
+                # tape[head1] = tape[head0] (copy from head0 to head1)
+                tape[head1] = tape[head0]
+            elif instruction == ord(','):
+                # tape[head0] = tape[head1] (copy from head1 to head0)
+                tape[head0] = tape[head1]
+            elif instruction == ord('['):
+                # if (tape[head0] == 0): jump forwards to matching ]
+                if tape[head0] == 0:
+                    if ip in bracket_pairs:
+                        ip = bracket_pairs[ip]
+                    else:
+                        # No matching bracket - terminate
+                        break
+            elif instruction == ord(']'):
+                # if (tape[head0] != 0): jump backwards to matching [
+                if tape[head0] != 0:
+                    if ip in bracket_pairs:
+                        ip = bracket_pairs[ip]
+                    else:
+                        # No matching bracket - terminate
+                        break
+            # Any other byte value is a no-operation (NOP)
             
-            code_ptr += 1
+            ip += 1
         
-        return (output, steps, success and steps < max_steps)
+        # In BFF, there's no output stream - programs modify the tape
+        # Return empty output list (as per paper specification)
+        return ([], steps, success and steps < max_steps)
 
 
 class ForthInterpreter:

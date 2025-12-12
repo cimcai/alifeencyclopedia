@@ -8,6 +8,10 @@ This document provides key citations for each class of artificial life simulatio
 
 ## Cellular Automata
 
+### Rule 30
+
+**Wolfram, S.** (2002). *A New Kind of Science*. Wolfram Media.
+
 ### Rule 110
 
 **Wolfram, S.** (2002). *A New Kind of Science*. Wolfram Media.
@@ -49,10 +53,17 @@ DOI: [10.1162/106454604773563612](https://doi.org/10.1162/106454604773563612)
 
 ## BFF (BrainFuck Forever)
 
-**Laurie, B.** Computational Life: How Well-formed, Self-replicating Programs Emerge from Simple Interaction.  
-See `docs/bff_references.md` for more details.
+**Agüera y Arcas, B., Alakuijala, J., Evans, J., Laurie, B., Mordvintsev, A., Niklasson, E., Randazzo, E., & Versari, L.** (2024). Computational Life: How Well-formed, Self-replicating Programs Emerge from Simple Interaction. arXiv:2406.19108  
+DOI: [10.48550/arXiv.2406.19108](https://doi.org/10.48550/arXiv.2406.19108)  
+Paper: [https://arxiv.org/abs/2406.19108](https://arxiv.org/abs/2406.19108)
+
+See `docs/bff_references.md` for detailed specification.
+
+**NOTE**: BFF uses an **extended Brainfuck variant** where data and instructions are the same tape (self-modifying). Programs are initialized from uniform random bytes (0-255), not just Brainfuck instructions. Our implementation matches the paper's specification.
 
 ## Xenobots
 
 **Kriegman, S., Blackiston, D., Levin, M., & Bongard, J.** (2020). A scalable pipeline for designing reconfigurable organisms. *Proceedings of the National Academy of Sciences*, 117(4), 1853-1859.  
 DOI: [10.1073/pnas.1910837117](https://doi.org/10.1073/pnas.1910837117)
+
+**NOTE**: Our implementation is a simplified conceptual simulation and does NOT accurately model the biological mechanisms from the paper. See `docs/xenobots_references.md` for details on what's from the source material vs simplified.

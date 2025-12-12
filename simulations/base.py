@@ -3,8 +3,9 @@
 import time
 import os
 from abc import ABC, abstractmethod
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Union
 import numpy as np
+from analysis.metrics.entropy import EntropyMetrics
 
 # Make psutil optional
 try:
@@ -41,9 +42,13 @@ class BaseSimulation(ABC):
             },
             'entropy': {
                 'shannon_entropy': [],
-                'state_space_volume': []
+                'state_space_volume': [],
+                'high_order_entropy': []
             }
         }
+        
+        # Entropy metrics calculator
+        self.entropy_calculator = EntropyMetrics()
         
         # Process tracking (optional)
         if PSUTIL_AVAILABLE:
@@ -126,6 +131,10 @@ class BaseSimulation(ABC):
             # State space volume (log of possible states)
             state_space_vol = self._estimate_state_space_volume()
             self.metrics['entropy']['state_space_volume'].append(state_space_vol)
+            
+            # High-order entropy
+            high_order = self.get_high_order_entropy()
+            self.metrics['entropy']['high_order_entropy'].append(high_order)
         except Exception as e:
             # If entropy calculation fails, skip
             pass
@@ -140,6 +149,62 @@ class BaseSimulation(ABC):
                 return np.log(unique_states ** state.size)
         return 0.0
     
+    def _state_to_array(self, state: Any) -> np.ndarray:
+        """Convert simulation state to numpy array for entropy calculations
+        
+        Handles various state formats:
+        - numpy arrays: return as-is
+        - dictionaries: flatten values
+        - strings: convert to byte array
+        - lists: convert to array
+        """
+        if isinstance(state, np.ndarray):
+            return state.flatten()
+        elif isinstance(state, dict):
+            # Flatten dictionary values
+            values = []
+            for v in state.values():
+                if isinstance(v, np.ndarray):
+                    values.extend(v.flatten())
+                elif isinstance(v, (list, tuple)):
+                    values.extend(v)
+                elif isinstance(v, (int, float)):
+                    values.append(v)
+                elif isinstance(v, str):
+                    values.extend([ord(c) for c in v])
+            return np.array(values, dtype=np.uint8)
+        elif isinstance(state, str):
+            return np.array([ord(c) for c in state], dtype=np.uint8)
+        elif isinstance(state, (list, tuple)):
+            return np.array(state, dtype=np.uint8)
+        elif isinstance(state, bytes):
+            return np.array(list(state), dtype=np.uint8)
+        else:
+            # Try to convert to array
+            try:
+                return np.array(state, dtype=np.uint8).flatten()
+            except:
+                # Fallback: convert to string then bytes
+                return np.array([ord(c) for c in str(state)], dtype=np.uint8)
+    
+    def get_high_order_entropy(self) -> float:
+        """Calculate high-order entropy of current state
+        
+        High-order entropy = Shannon entropy - normalized Kolmogorov complexity
+        Captures information from relations between tokens, factoring out i.i.d. sampling.
+        """
+        try:
+            state = self.get_state()
+            state_array = self._state_to_array(state)
+            
+            if state_array.size == 0:
+                return 0.0
+            
+            return self.entropy_calculator.high_order_entropy(state_array)
+        except Exception as e:
+            # If calculation fails, return 0
+            return 0.0
+    
     def get_metrics_summary(self) -> Dict[str, Any]:
         """Get summary of collected metrics"""
         comp = self.metrics['computational']
@@ -153,7 +218,9 @@ class BaseSimulation(ABC):
             'max_memory_mb': max(comp['memory_usage']) if comp['memory_usage'] else 0.0,
             'total_energy_joules': sum(energy['estimated_joules']) if energy['estimated_joules'] else 0.0,
             'avg_entropy': np.mean(entropy['shannon_entropy']) if entropy['shannon_entropy'] else 0.0,
-            'final_entropy': entropy['shannon_entropy'][-1] if entropy['shannon_entropy'] else 0.0
+            'final_entropy': entropy['shannon_entropy'][-1] if entropy['shannon_entropy'] else 0.0,
+            'avg_high_order_entropy': np.mean(entropy['high_order_entropy']) if entropy['high_order_entropy'] else 0.0,
+            'final_high_order_entropy': entropy['high_order_entropy'][-1] if entropy['high_order_entropy'] else 0.0
         }
         
         return summary
@@ -172,7 +239,8 @@ class BaseSimulation(ABC):
             },
             'entropy': {
                 'shannon_entropy': [],
-                'state_space_volume': []
+                'state_space_volume': [],
+                'high_order_entropy': []
             }
         }
         self.step_count = 0

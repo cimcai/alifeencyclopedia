@@ -13,7 +13,7 @@ from typing import Dict, Any
 
 # Import simulations
 from simulations.conway import Conway2D, Conway3D
-from simulations.cellular_automata import Rule110, LangtonLoops, Wireworld
+from simulations.cellular_automata import Rule30, Rule110, LangtonLoops, Wireworld
 from simulations.boids import Boids
 from simulations.genetic_algorithms import GeneticAlgorithm
 from simulations.tierra import Tierra
@@ -30,6 +30,7 @@ from analysis.thermodynamics import ParameterSpaceAnalyzer
 SIMULATIONS = {
     'conway_2d': (Conway2D, {'width': 50, 'height': 50, 'density': 0.3}),
     'conway_3d': (Conway3D, {'width': 20, 'height': 20, 'depth': 20, 'density': 0.2}),
+    'rule30': (Rule30, {'width': 100, 'density': 0.5}),
     'rule110': (Rule110, {'width': 100, 'density': 0.5}),
     'langton_loops': (LangtonLoops, {'width': 50, 'height': 50}),
     'wireworld': (Wireworld, {'width': 50, 'height': 50, 'num_electrons': 3}),

@@ -45,20 +45,27 @@ class BFFSymbiosis(BaseSimulation):
                 - num_programs: Number of programs (default: 20)
                 - language: 'brainfuck', 'forth', 'subleq', 'z80', '8080' (default: 'brainfuck')
                 - memory_size: Interpreter memory size (default: 30000)
-                - max_code_length: Maximum program length (default: 100)
+                - program_length: Program length in bytes (default: 64 as in paper)
+                - max_code_length: Maximum program length (legacy, use program_length)
                 - mutation_rate: Mutation rate per instruction (default: 0.01)
                 - replication_threshold: Resources needed for replication (default: 1000)
                 - symbiosis_benefit: Benefit from symbiotic relationships (default: 0.1)
                 - initial_code: Initial programs or None for random
+                - use_random_chars: For Brainfuck, use uniform random bytes (0-255) as in paper (default: True)
+                - primordial_soup_mode: Use primordial soup interaction model from paper (default: False)
         """
         super().__init__(config)
         self.num_programs = self.config.get('num_programs', 20)
         self.language = self.config.get('language', 'brainfuck').lower()
         self.memory_size = self.config.get('memory_size', 30000)
-        self.max_code_length = self.config.get('max_code_length', 100)
+        # Program length: 64 bytes as in paper, or use max_code_length for backward compatibility
+        self.program_length = self.config.get('program_length', 
+                                             self.config.get('max_code_length', 64))
         self.mutation_rate = self.config.get('mutation_rate', 0.01)
         self.replication_threshold = self.config.get('replication_threshold', 1000)
         self.symbiosis_benefit = self.config.get('symbiosis_benefit', 0.1)
+        self.use_random_chars = self.config.get('use_random_chars', True)  # BFF-style random injection
+        self.primordial_soup_mode = self.config.get('primordial_soup_mode', False)
         
         if self.language not in self.LANGUAGE_INTERPRETERS:
             raise ValueError(f"Unknown language: {self.language}. Choose from {list(self.LANGUAGE_INTERPRETERS.keys())}")
@@ -80,6 +87,7 @@ class BFFSymbiosis(BaseSimulation):
     def _get_instruction_set(self) -> List[str]:
         """Get instruction set for the current language"""
         if self.language == 'brainfuck':
+            # Standard Brainfuck instructions
             return ['>', '<', '+', '-', '.', ',', '[', ']']
         elif self.language == 'forth':
             return ['+', '-', '*', '/', 'DUP', 'DROP', 'SWAP', 'OVER', 'ROT', '.', 'EMIT', '!', '@', '>', '<', '=']
@@ -91,8 +99,32 @@ class BFFSymbiosis(BaseSimulation):
             return list(range(256))
         return []
     
-    def _generate_random_code(self, length: int) -> Any:
-        """Generate random code for the current language"""
+    def _get_random_character_set(self) -> List[str]:
+        """Get set of random characters for BFF-style random injection (Brainfuck only)
+        
+        According to the original BFF paper, random characters are injected into seed data,
+        allowing evolution to discover which characters are useful. This includes:
+        - Standard Brainfuck instructions
+        - Printable ASCII characters (for potential evolution beyond standard instructions)
+        """
+        if self.language == 'brainfuck':
+            # Include standard instructions plus printable ASCII
+            standard = self._get_instruction_set()
+            # Add printable ASCII characters (32-126) excluding control chars
+            printable = [chr(i) for i in range(32, 127)]
+            # Combine and remove duplicates
+            return list(set(standard + printable))
+        else:
+            return self._get_instruction_set()
+    
+    def _generate_random_code(self, length: int, use_random_chars: bool = False) -> Any:
+        """Generate random code for the current language
+        
+        Args:
+            length: Length of code to generate
+            use_random_chars: If True (Brainfuck only), use uniform random bytes (0-255)
+                            as described in the original BFF paper (primordial soup)
+        """
         if self.language == 'subleq':
             # SUBLEQ programs are sequences of integers (3 per instruction)
             return [random.randint(-10, 100) for _ in range(length * 3)]
@@ -101,8 +133,14 @@ class BFFSymbiosis(BaseSimulation):
             return bytes([random.randint(0, 255) for _ in range(length)])
         else:
             # String-based languages
-            instruction_set = self._get_instruction_set()
-            return ''.join(random.choices(instruction_set, k=length))
+            if use_random_chars and self.language == 'brainfuck':
+                # BFF paper: uniform distribution over all 256 possible bytes
+                # This includes the 10 valid instructions + 246 other bytes
+                return bytes([random.randint(0, 255) for _ in range(length)])
+            else:
+                # Use standard instruction set only
+                char_set = self._get_instruction_set()
+                return ''.join(random.choices(char_set, k=length))
     
     def initialize(self):
         """Initialize programs"""
@@ -113,8 +151,15 @@ class BFFSymbiosis(BaseSimulation):
             if initial_code and i < len(initial_code):
                 code = initial_code[i]
             else:
-                length = random.randint(10, self.max_code_length // 2)
-                code = self._generate_random_code(length)
+                # Use program_length (64 bytes as in paper for Brainfuck)
+                length = self.program_length
+                # Use uniform random bytes for Brainfuck (as in original BFF paper)
+                use_random = self.use_random_chars and self.language == 'brainfuck'
+                code = self._generate_random_code(length, use_random_chars=use_random)
+                
+                # Convert bytes to string for Brainfuck if needed
+                if isinstance(code, bytes) and self.language == 'brainfuck':
+                    code = code.decode('latin-1')  # Preserve all 256 byte values
             
             program = {
                 'id': i,
@@ -129,13 +174,21 @@ class BFFSymbiosis(BaseSimulation):
             self.programs.append(program)
     
     def _execute_program(self, program: Dict) -> Tuple[List[int], bool]:
-        """Execute a program and return output"""
+        """Execute a program and return output
+        
+        For Brainfuck (BFF), the program modifies itself during execution.
+        The modified tape is returned as the new program state.
+        """
         try:
             if self.language == 'brainfuck':
+                # BFF: program modifies itself, no separate output
                 output, steps, success = self.interpreter.execute(
                     program['code'],
-                    max_steps=1000
+                    max_steps=8192  # 2^13 as in paper
                 )
+                # In BFF, the tape IS the program - execution modifies it
+                # We need to return the modified tape, but interpreter doesn't expose it
+                # For now, return empty output (BFF has no I/O streams)
             elif self.language == 'forth':
                 output, steps, success = self.interpreter.execute(
                     program['code'],
@@ -357,11 +410,29 @@ class BFFSymbiosis(BaseSimulation):
             else:
                 code_lengths.append(0)
         
+        # Format code for display
+        def format_code(code):
+            """Format code for display"""
+            if isinstance(code, str):
+                return code
+            elif isinstance(code, bytes):
+                # For binary code, show hex representation
+                return ' '.join(f'{b:02x}' for b in code[:50]) + ('...' if len(code) > 50 else '')
+            elif isinstance(code, list):
+                if all(isinstance(x, int) for x in code):
+                    # For integer lists (like SUBLEQ), show as comma-separated
+                    return ','.join(str(x) for x in code[:50]) + ('...' if len(code) > 50 else '')
+                else:
+                    return ''.join(str(x) for x in code)
+            else:
+                return str(code)
+        
         return {
             'language': self.language,
             'programs': [
                 {
                     'id': p['id'],
+                    'code': format_code(p['code']),
                     'code_length': len(p['code']) if isinstance(p['code'], (str, list, bytes)) else 0,
                     'resources': p['resources'],
                     'fitness': p['fitness'],
