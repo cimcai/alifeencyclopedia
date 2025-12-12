@@ -104,4 +104,4 @@ Main encyclopedia entries and content are organized in the root directory and th
 
 ## Citation
 
-[Add citation information here]
+For citations of the original work behind each simulation class, see [docs/citations.md](docs/citations.md).
