@@ -427,12 +427,31 @@ class BFFSymbiosis(BaseSimulation):
             else:
                 return str(code)
         
+        # Get raw byte data for visualization (primordial soup)
+        def get_raw_bytes(code):
+            """Get raw byte values from code for visualization"""
+            if isinstance(code, bytes):
+                return list(code)
+            elif isinstance(code, str):
+                return [ord(c) for c in code]
+            elif isinstance(code, list):
+                return [int(x) % 256 for x in code]
+            else:
+                return []
+        
+        # Collect all program bytes for primordial soup visualization
+        all_program_bytes = []
+        for p in alive_programs:
+            raw_bytes = get_raw_bytes(p['code'])
+            all_program_bytes.extend(raw_bytes)
+        
         return {
             'language': self.language,
             'programs': [
                 {
                     'id': p['id'],
                     'code': format_code(p['code']),
+                    'raw_bytes': get_raw_bytes(p['code']),  # For visualization
                     'code_length': len(p['code']) if isinstance(p['code'], (str, list, bytes)) else 0,
                     'resources': p['resources'],
                     'fitness': p['fitness'],
@@ -444,7 +463,8 @@ class BFFSymbiosis(BaseSimulation):
             'num_programs': len(alive_programs),
             'avg_fitness': np.mean([p['fitness'] for p in alive_programs]) if alive_programs else 0,
             'num_partnerships': sum(len(p['partners']) for p in alive_programs) // 2,
-            'avg_code_length': np.mean(code_lengths) if code_lengths else 0
+            'avg_code_length': np.mean(code_lengths) if code_lengths else 0,
+            'all_bytes': all_program_bytes  # For primordial soup visualization
         }
     
     def get_state_entropy(self) -> float:

@@ -117,10 +117,13 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
     
     df = pd.DataFrame(all_data)
     
+    # Define greenscale colors for step counts
+    green_colors = ['#004d00', '#006600', '#008000', '#00b300']  # Dark to light green
+    
     # 1. Shannon Entropy Comparison Across Step Counts
     fig, ax = plt.subplots(figsize=(14, 8))
     pivot_shannon = df.pivot_table(values='avg_shannon_entropy', index='simulation', columns='steps')
-    pivot_shannon.plot(kind='bar', ax=ax, width=0.8)
+    pivot_shannon.plot(kind='bar', ax=ax, width=0.8, color=green_colors)
     ax.set_xlabel('Simulation', fontsize=12)
     ax.set_ylabel('Average Shannon Entropy (bits)', fontsize=12)
     ax.set_title('Shannon Entropy Across Step Counts', fontsize=14, weight='bold')
@@ -137,7 +140,7 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
     # 2. High-Order Entropy Comparison
     fig, ax = plt.subplots(figsize=(14, 8))
     pivot_hoe = df.pivot_table(values='avg_high_order_entropy', index='simulation', columns='steps')
-    pivot_hoe.plot(kind='bar', ax=ax, width=0.8)
+    pivot_hoe.plot(kind='bar', ax=ax, width=0.8, color=green_colors)
     ax.set_xlabel('Simulation', fontsize=12)
     ax.set_ylabel('Average High-Order Entropy (bits)', fontsize=12)
     ax.set_title('High-Order Entropy Across Step Counts', fontsize=14, weight='bold')
@@ -154,7 +157,7 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
     # 3. Computational Cost (CPU Time)
     fig, ax = plt.subplots(figsize=(14, 8))
     pivot_cpu = df.pivot_table(values='total_cpu_time', index='simulation', columns='steps')
-    pivot_cpu.plot(kind='bar', ax=ax, width=0.8, logy=True)
+    pivot_cpu.plot(kind='bar', ax=ax, width=0.8, logy=True, color=green_colors)
     ax.set_xlabel('Simulation', fontsize=12)
     ax.set_ylabel('Total CPU Time (seconds, log scale)', fontsize=12)
     ax.set_title('Computational Cost Across Step Counts', fontsize=14, weight='bold')
@@ -171,7 +174,7 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
     # 4. Energy Consumption
     fig, ax = plt.subplots(figsize=(14, 8))
     pivot_energy = df.pivot_table(values='total_energy_joules', index='simulation', columns='steps')
-    pivot_energy.plot(kind='bar', ax=ax, width=0.8, logy=True)
+    pivot_energy.plot(kind='bar', ax=ax, width=0.8, logy=True, color=green_colors)
     ax.set_xlabel('Simulation', fontsize=12)
     ax.set_ylabel('Total Energy (Joules, log scale)', fontsize=12)
     ax.set_title('Energy Consumption Across Step Counts', fontsize=14, weight='bold')
@@ -188,7 +191,7 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
     # 5. Memory Usage
     fig, ax = plt.subplots(figsize=(14, 8))
     pivot_memory = df.pivot_table(values='max_memory_mb', index='simulation', columns='steps')
-    pivot_memory.plot(kind='bar', ax=ax, width=0.8)
+    pivot_memory.plot(kind='bar', ax=ax, width=0.8, color=green_colors)
     ax.set_xlabel('Simulation', fontsize=12)
     ax.set_ylabel('Max Memory Usage (MB)', fontsize=12)
     ax.set_title('Memory Usage Across Step Counts', fontsize=14, weight='bold')
@@ -210,8 +213,13 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
         hoe_vals = [r['summary'].get('avg_high_order_entropy', 0) for r in results_5000]
         sim_names = [r['simulation'] for r in results_5000]
         
+        # Use greenscale colormap
+        from matplotlib.colors import LinearSegmentedColormap
+        greens_cmap = LinearSegmentedColormap.from_list('greens', 
+            ['#004d00', '#006600', '#008000', '#00b300', '#00cc00', '#00e600', '#00ff00'])
+        
         scatter = ax.scatter(shannon_vals, hoe_vals, s=100, alpha=0.6, 
-                           c=range(len(results_5000)), cmap='viridis', 
+                           c=range(len(results_5000)), cmap=greens_cmap, 
                            edgecolors='black', linewidth=1)
         
         for i, name in enumerate(sim_names):
@@ -219,7 +227,7 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
                        fontsize=8, alpha=0.7, xytext=(5, 5), textcoords='offset points')
         
         max_val = max(max(shannon_vals), max(hoe_vals)) if hoe_vals else max(shannon_vals)
-        ax.plot([0, max_val], [0, max_val], 'r--', alpha=0.3, label='y=x')
+        ax.plot([0, max_val], [0, max_val], 'g--', alpha=0.3, linewidth=2, label='y=x')
         
         ax.set_xlabel('Average Shannon Entropy (bits)', fontsize=12)
         ax.set_ylabel('Average High-Order Entropy (bits)', fontsize=12)
@@ -240,7 +248,7 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
     
     for idx, sim_name in enumerate(interesting_sims[:6]):
         ax = axes[idx]
-        for steps in STEP_COUNTS:
+        for step_idx, steps in enumerate(STEP_COUNTS):
             results = all_results.get(steps, [])
             result = next((r for r in results if r['simulation'] == sim_name and r['status'] == 'success'), None)
             if result and 'time_series' in result:
@@ -250,7 +258,8 @@ def generate_plots(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Pat
                 steps_sampled = [ts['step'][i] for i in sample_idx]
                 hoe_sampled = [ts['high_order_entropy'][i] if i < len(ts['high_order_entropy']) else 0 
                               for i in sample_idx]
-                ax.plot(steps_sampled, hoe_sampled, label=f'{steps} steps', alpha=0.7, linewidth=1.5)
+                ax.plot(steps_sampled, hoe_sampled, label=f'{steps} steps', 
+                       alpha=0.7, linewidth=1.5, color=green_colors[step_idx])
         
         ax.set_title(sim_name.replace('_', ' ').title(), fontsize=11)
         ax.set_xlabel('Step')

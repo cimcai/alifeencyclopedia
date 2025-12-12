@@ -8,6 +8,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 from mpl_toolkits.mplot3d import Axes3D
+from mpl_toolkits.axes_grid1 import make_axes_locatable
 from pathlib import Path
 from typing import Dict, Any
 
@@ -245,51 +246,59 @@ def plot_xenobots(state, ax, title):
     ax.axis('off')
 
 def plot_bff(state, ax, title):
-    """Plot BFF - show actual code"""
+    """Plot BFF - show primordial soup visualization
+    
+    Creates a grid visualization where each cell represents a byte value from the programs.
+    Programs are arranged in rows, showing the "primordial soup" state.
+    """
     programs = state['programs']
     language = state.get('language', 'unknown')
+    num_programs = state.get('num_programs', 0)
     
-    # Display code as text
-    ax.axis('off')
+    # Get all program bytes for primordial soup
+    all_bytes = state.get('all_bytes', [])
     
-    # Show up to 15 programs with their code
-    display_programs = programs[:15] if len(programs) > 15 else programs
+    if not all_bytes or num_programs == 0:
+        ax.text(0.5, 0.5, 'No programs', ha='center', va='center', transform=ax.transAxes)
+        ax.axis('off')
+        return
     
-    # Sort by fitness (best first)
-    sorted_programs = sorted(display_programs, key=lambda p: p['fitness'], reverse=True)
+    # Create primordial soup grid
+    # Arrange programs side-by-side in rows
+    program_length = 64  # Standard BFF program length
+    num_programs_to_show = min(num_programs, 128)  # Show up to 128 programs
     
-    # Header
-    ax.text(0.5, 1.0, f"{title} ({language})\n{state['num_programs']} programs, {state['num_partnerships']} partnerships", 
-            ha='center', va='top', fontsize=14, weight='bold', transform=ax.transAxes)
+    # Calculate grid dimensions: each row is one program
+    rows = num_programs_to_show
+    cols = program_length
     
-    # Display each program's code
-    y_pos = 0.92
-    line_height = 0.055
+    # Create grid matrix - each row is one program
+    grid = np.zeros((rows, cols), dtype=np.uint8)
     
-    for i, prog in enumerate(sorted_programs):
-        code = prog['code']
-        fitness = prog['fitness']
-        partners = prog['num_partners']
-        age = prog['age']
-        
-        # Truncate long code for display
-        if len(code) > 50:
-            display_code = code[:47] + '...'
-        else:
-            display_code = code
-        
-        # Format program info
-        info_text = f"P{prog['id']}: fit={fitness:.3f}, partners={partners}, age={age}"
-        code_text = f"  Code: {display_code}"
-        
-        ax.text(0.05, y_pos - i * line_height, info_text, 
-                ha='left', va='top', fontsize=8, weight='bold', transform=ax.transAxes)
-        ax.text(0.05, y_pos - i * line_height - 0.015, code_text, 
-                ha='left', va='top', fontsize=7, family='monospace', transform=ax.transAxes)
+    # Fill grid with program bytes (one program per row)
+    for i, prog in enumerate(programs[:num_programs_to_show]):
+        raw_bytes = prog.get('raw_bytes', [])
+        for j, byte_val in enumerate(raw_bytes[:cols]):
+            grid[i, j] = byte_val % 256
     
-    if len(programs) > 15:
-        ax.text(0.5, y_pos - 15 * line_height, f"... and {len(programs) - 15} more programs", 
-                ha='center', va='top', fontsize=9, style='italic', transform=ax.transAxes)
+    # Use a colormap that shows byte values clearly
+    # 'viridis' provides good contrast for byte values
+    im = ax.imshow(grid, cmap='viridis', aspect='auto', interpolation='nearest', vmin=0, vmax=255)
+    
+    # Add title with stats
+    ax.set_title(f"{title} ({language})\nPrimordial Soup: {num_programs} programs", 
+                fontsize=11, weight='bold', pad=8)
+    
+    # Set axis labels
+    ax.set_xlabel('Byte Position in Program', fontsize=9)
+    ax.set_ylabel('Program Index', fontsize=9)
+    
+    # Add colorbar to show byte value scale
+    divider = make_axes_locatable(ax)
+    cax = divider.append_axes("right", size="3%", pad=0.05)
+    cbar = plt.colorbar(im, cax=cax)
+    cbar.set_label('Byte\nValue', rotation=0, labelpad=10, fontsize=8)
+    cbar.ax.tick_params(labelsize=7)
 
 def generate_snapshots(steps: int = 50, output_dir: str = 'data/processed/snapshots'):
     """Generate snapshots of all simulations"""
@@ -368,20 +377,86 @@ def generate_snapshots(steps: int = 50, output_dir: str = 'data/processed/snapsh
     print(f"Snapshots saved to: {output_path}")
     print(f"{'=' * 70}\n")
 
+def analyze_image_compression(image_path: Path) -> Dict[str, Any]:
+    """Analyze image compressibility using gzip compression
+    
+    Returns compression ratio and metrics
+    """
+    import gzip
+    
+    # Read original image
+    with open(image_path, 'rb') as f:
+        original_data = f.read()
+    
+    original_size = len(original_data)
+    
+    # Compress with gzip
+    compressed_data = gzip.compress(original_data, compresslevel=9)
+    compressed_size = len(compressed_data)
+    
+    compression_ratio = compressed_size / original_size if original_size > 0 else 0
+    compression_percent = (1 - compression_ratio) * 100
+    
+    return {
+        'original_size_bytes': original_size,
+        'compressed_size_bytes': compressed_size,
+        'compression_ratio': compression_ratio,
+        'compression_percent': compression_percent,
+        'bytes_saved': original_size - compressed_size
+    }
+
+
 def main():
     """Main function"""
-    # Generate snapshots at both 50 and 500 steps
-    steps_list = [50, 500]
+    # Generate snapshots at 5, 50, 500, and 5000 steps (matching metrics analysis)
+    steps_list = [5, 50, 500, 5000]
     
     if len(sys.argv) > 1:
         # If user specifies steps, use that
-        steps_list = [int(sys.argv[1])]
+        try:
+            steps_list = [int(sys.argv[1])]
+        except ValueError:
+            print(f"Invalid step count: {sys.argv[1]}")
+            return
+    
+    compression_results = []
     
     for steps in steps_list:
         print(f"\n{'='*70}")
         print(f"Generating snapshots at {steps} steps")
         print(f"{'='*70}\n")
         generate_snapshots(steps=steps)
+        
+        # Analyze compression for all generated images
+        output_path = Path('data/processed/snapshots')
+        for img_file in output_path.glob(f'*_step{steps}.png'):
+            comp_data = analyze_image_compression(img_file)
+            compression_results.append({
+                'simulation': img_file.stem.replace(f'_step{steps}', ''),
+                'steps': steps,
+                'filename': img_file.name,
+                **comp_data
+            })
+    
+    # Print compression summary
+    if compression_results:
+        print(f"\n{'='*70}")
+        print("Image Compression Analysis")
+        print(f"{'='*70}\n")
+        print(f"{'Simulation':<25} {'Steps':<8} {'Original':<12} {'Compressed':<12} {'Ratio':<10} {'Saved %':<10}")
+        print("-" * 90)
+        
+        for result in sorted(compression_results, key=lambda x: (x['simulation'], x['steps'])):
+            print(f"{result['simulation']:<25} {result['steps']:<8} "
+                  f"{result['original_size_bytes']:<12} {result['compressed_size_bytes']:<12} "
+                  f"{result['compression_ratio']:<10.4f} {result['compression_percent']:<10.2f}%")
+        
+        # Save compression data
+        import json
+        compression_file = output_path / 'compression_analysis.json'
+        with open(compression_file, 'w') as f:
+            json.dump(compression_results, f, indent=2)
+        print(f"\n✓ Compression analysis saved to: {compression_file}")
 
 if __name__ == '__main__':
     main()

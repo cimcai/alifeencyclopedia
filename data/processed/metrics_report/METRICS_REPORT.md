@@ -1,6 +1,6 @@
 # Computational Life Metrics Report
 
-Generated: 2025-12-11 23:20:48
+Generated: 2025-12-12 02:15:55
 
 This report presents comprehensive metrics analysis across all artificial life simulations at multiple step counts (5, 50, 500, 5000 steps).
 
@@ -17,45 +17,61 @@ We analyze 14 different computational life forms across 4 different step counts,
 
 Shannon entropy measures the information content of simulation states.
 
-![Shannon Entropy Comparison](data/processed/metrics_report/shannon_entropy_comparison.png)
+![Shannon Entropy Comparison](shannon_entropy_comparison.png)
 
 ### High-Order Entropy
 
 High-order entropy = Shannon entropy - normalized Kolmogorov complexity. This metric captures information that can only be explained by relations between different characters/tokens, factoring out information from i.i.d. sampling.
 
+**Understanding Normalized Kolmogorov Complexity:**
+
+- **Kolmogorov Complexity** K(x) of a string x is the length of the shortest program that can produce x. It measures the "true" information content needed to describe the data.
+- **Normalized Kolmogorov Complexity** = K(x) / n, where n is the length of x. This gives complexity per symbol/byte.
+  - For random data: normalized KC ≈ 8 bits/byte (incompressible)
+  - For structured data: normalized KC < 8 bits/byte (compressible patterns)
+  - For highly structured data: normalized KC << 8 bits/byte (very compressible)
+
+**High-Order Entropy Interpretation:**
+
+- **Positive values**: The data contains relationships/structure beyond what you'd expect from independent random sampling
+- **Near zero**: The data's structure can be explained by simple patterns (normalized KC ≈ Shannon entropy)
+- **Negative values**: The data is highly compressible (normalized KC > Shannon entropy), meaning it has very simple patterns
+
+This metric helps identify computational life forms that exhibit complex, non-random relationships between their components.
+
 Reference: "Computational Life: How Well-formed, Self-replicating Programs Emerge from Simple Interaction" (arXiv:2406.19108)
 
-![High-Order Entropy Comparison](data/processed/metrics_report/high_order_entropy_comparison.png)
+![High-Order Entropy Comparison](high_order_entropy_comparison.png)
 
 ### Computational Cost
 
 Total CPU time required for each simulation across different step counts.
 
-![Computational Cost](data/processed/metrics_report/computational_cost_comparison.png)
+![Computational Cost](computational_cost_comparison.png)
 
 ### Energy Consumption
 
 Estimated energy consumption (in Joules) for each simulation.
 
-![Energy Consumption](data/processed/metrics_report/energy_consumption_comparison.png)
+![Energy Consumption](energy_consumption_comparison.png)
 
 ### Memory Usage
 
 Maximum memory usage during simulation execution.
 
-![Memory Usage](data/processed/metrics_report/memory_usage_comparison.png)
+![Memory Usage](memory_usage_comparison.png)
 
 ### Shannon vs High-Order Entropy
 
 Relationship between Shannon entropy and high-order entropy at 5000 steps.
 
-![Shannon vs High-Order Entropy](data/processed/metrics_report/shannon_vs_high_order_entropy.png)
+![Shannon vs High-Order Entropy](shannon_vs_high_order_entropy.png)
 
 ### High-Order Entropy Evolution
 
 Time series showing how high-order entropy evolves over time for selected simulations.
 
-![High-Order Entropy Time Series](data/processed/metrics_report/high_order_entropy_timeseries.png)
+![High-Order Entropy Time Series](high_order_entropy_timeseries.png)
 
 ## Summary Statistics
 
@@ -64,69 +80,69 @@ Time series showing how high-order entropy evolves over time for selected simula
 
 #### 5 Steps
 
-- **Average Shannon Entropy**: 3.1405 bits (std: 2.8213)
-- **Average High-Order Entropy**: -0.0576 bits (std: 0.2156)
-- **Total CPU Time**: 1.3074 seconds
-- **Total Energy**: 0.003922 Joules
+- **Average Shannon Entropy**: 2.9754 bits (std: 2.5760)
+- **Average High-Order Entropy**: -0.0536 bits (std: 0.2005)
+- **Total CPU Time**: 1.7960 seconds
+- **Total Energy**: 0.005388 Joules
 - **Max Memory**: 0.47 MB
 
 
 #### 50 Steps
 
-- **Average Shannon Entropy**: 2.6062 bits (std: 2.1415)
-- **Average High-Order Entropy**: -0.0643 bits (std: 0.1665)
-- **Total CPU Time**: 9.0132 seconds
-- **Total Energy**: 0.027040 Joules
-- **Max Memory**: 1.02 MB
+- **Average Shannon Entropy**: 2.6188 bits (std: 2.1615)
+- **Average High-Order Entropy**: -0.0622 bits (std: 0.1637)
+- **Total CPU Time**: 11.9144 seconds
+- **Total Energy**: 0.035743 Joules
+- **Max Memory**: 0.50 MB
 
 
 #### 500 Steps
 
-- **Average Shannon Entropy**: 2.3430 bits (std: 1.8807)
-- **Average High-Order Entropy**: -0.0374 bits (std: 0.0907)
-- **Total CPU Time**: 51.5272 seconds
-- **Total Energy**: 0.154581 Joules
+- **Average Shannon Entropy**: 2.3195 bits (std: 1.8713)
+- **Average High-Order Entropy**: -0.0364 bits (std: 0.0874)
+- **Total CPU Time**: 56.4043 seconds
+- **Total Energy**: 0.169213 Joules
 - **Max Memory**: 0.42 MB
 
 
 #### 5000 Steps
 
-- **Average Shannon Entropy**: 1.8773 bits (std: 1.8301)
-- **Average High-Order Entropy**: -0.3437 bits (std: 1.2255)
-- **Total CPU Time**: 130.9721 seconds
-- **Total Energy**: 0.392916 Joules
-- **Max Memory**: 50.42 MB
+- **Average Shannon Entropy**: 1.8801 bits (std: 1.8282)
+- **Average High-Order Entropy**: -0.3458 bits (std: 1.2208)
+- **Total CPU Time**: 139.8069 seconds
+- **Total Energy**: 0.419421 Joules
+- **Max Memory**: 12.58 MB
 
 
 ## Top Simulations by Metric
 
 ### Highest Shannon Entropy (5000 steps)
-- **lenia**: 5.6318 bits
-- **bff_forth**: 4.3616 bits
-- **avida**: 3.9985 bits
-- **xenobots**: 3.0447 bits
-- **wireworld**: 1.9832 bits
+- **lenia**: 5.6322 bits
+- **bff_forth**: 4.3422 bits
+- **avida**: 3.9971 bits
+- **xenobots**: 3.0429 bits
+- **wireworld**: 1.9834 bits
 
 ### Highest High-Order Entropy (5000 steps)
 - **conway_2d**: 0.0000 bits
-- **conway_3d**: 0.0000 bits
 - **rule30**: 0.0000 bits
 - **rule110**: 0.0000 bits
 - **langton_loops**: 0.0000 bits
+- **wireworld**: 0.0000 bits
 
 ### Most Computationally Expensive (5000 steps)
-- **xenobots**: 76.6715 seconds
-- **bff_brainfuck**: 28.3500 seconds
-- **bff_forth**: 22.7666 seconds
-- **genetic_algorithm**: 1.0505 seconds
-- **conway_3d**: 0.5964 seconds
+- **xenobots**: 78.4432 seconds
+- **bff_brainfuck**: 35.4042 seconds
+- **bff_forth**: 22.6275 seconds
+- **genetic_algorithm**: 1.0645 seconds
+- **conway_3d**: 0.6253 seconds
 
 ## Data Files
 
 Complete data is available in:
-- [metrics_all_steps.csv](data/processed/metrics_data/metrics_all_steps.csv) - Summary metrics for all simulations and step counts
-- [metrics_timeseries.csv](data/processed/metrics_data/metrics_timeseries.csv) - Time series data (sampled)
-- [metrics_all_data.json](data/processed/metrics_data/metrics_all_data.json) - Complete dataset with full time series
+- `metrics_all_steps.csv` - Summary metrics for all simulations and step counts
+- `metrics_timeseries.csv` - Time series data (sampled)
+- `metrics_all_data.json` - Complete dataset with full time series
 
 ## Notes
 
