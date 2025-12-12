@@ -192,6 +192,72 @@ def generate_plots(results: List[Dict[str, Any]], output_dir: Path):
     print(f"  ✓ Saved: shannon_vs_high_order_entropy.png")
 
 
+def generate_step_comparison(all_results: Dict[int, List[Dict[str, Any]]], output_dir: Path):
+    """Generate comparison plots between different step counts"""
+    
+    fig, axes = plt.subplots(1, 2, figsize=(16, 6))
+    
+    # Get successful results for each step count
+    results_500 = [r for r in all_results.get(500, []) if r.get('status') == 'success']
+    results_5000 = [r for r in all_results.get(5000, []) if r.get('status') == 'success']
+    
+    # Create mapping by simulation name
+    results_500_dict = {r['simulation']: r for r in results_500}
+    results_5000_dict = {r['simulation']: r for r in results_5000}
+    
+    # Find common simulations
+    common_sims = set(results_500_dict.keys()) & set(results_5000_dict.keys())
+    common_sims = sorted(list(common_sims))
+    
+    if not common_sims:
+        print("  No common simulations to compare")
+        return
+    
+    # Plot 1: Average high-order entropy comparison
+    ax = axes[0]
+    hoe_500 = [results_500_dict[s]['avg_high_order_entropy'] for s in common_sims]
+    hoe_5000 = [results_5000_dict[s]['avg_high_order_entropy'] for s in common_sims]
+    
+    x = np.arange(len(common_sims))
+    width = 0.35
+    
+    bars1 = ax.bar(x - width/2, hoe_500, width, label='500 steps', alpha=0.7, color='steelblue')
+    bars2 = ax.bar(x + width/2, hoe_5000, width, label='5000 steps', alpha=0.7, color='coral')
+    
+    ax.set_xlabel('Simulation', fontsize=12)
+    ax.set_ylabel('Average High-Order Entropy (bits)', fontsize=12)
+    ax.set_title('High-Order Entropy: 500 vs 5000 Steps', fontsize=14, weight='bold')
+    ax.set_xticks(x)
+    ax.set_xticklabels(common_sims, rotation=45, ha='right')
+    ax.legend()
+    ax.grid(True, alpha=0.3, axis='y')
+    
+    # Plot 2: Scatter plot
+    ax = axes[1]
+    ax.scatter(hoe_500, hoe_5000, s=100, alpha=0.6, edgecolors='black', linewidth=1)
+    
+    # Add labels
+    for i, name in enumerate(common_sims):
+        ax.annotate(name, (hoe_500[i], hoe_5000[i]), 
+                   fontsize=8, alpha=0.7, xytext=(5, 5), textcoords='offset points')
+    
+    # Add diagonal line
+    min_val = min(min(hoe_500), min(hoe_5000))
+    max_val = max(max(hoe_500), max(hoe_5000))
+    ax.plot([min_val, max_val], [min_val, max_val], 'r--', alpha=0.3, label='y=x')
+    
+    ax.set_xlabel('High-Order Entropy at 500 steps (bits)', fontsize=12)
+    ax.set_ylabel('High-Order Entropy at 5000 steps (bits)', fontsize=12)
+    ax.set_title('High-Order Entropy Evolution', fontsize=14, weight='bold')
+    ax.legend()
+    ax.grid(True, alpha=0.3)
+    
+    plt.tight_layout()
+    plt.savefig(output_dir / 'high_order_entropy_step_comparison.png', dpi=150, bbox_inches='tight')
+    plt.close()
+    print(f"  ✓ Saved: high_order_entropy_step_comparison.png")
+
+
 def generate_summary_table(results: List[Dict[str, Any]], output_dir: Path):
     """Generate summary table as CSV and markdown"""
     
@@ -236,15 +302,75 @@ def main():
     output_dir = Path('data/processed/high_order_entropy')
     output_dir.mkdir(parents=True, exist_ok=True)
     
-    print("=" * 70)
-    print("High-Order Entropy Analysis")
-    print("=" * 70)
-    print("\nRunning simulations and collecting high-order entropy metrics...\n")
+    # Run at multiple step counts: 5, 50, 500, 5000
+    steps_list = [5, 50, 500, 5000]
     
-    results = []
-    for sim_name, (sim_class, config) in SIMULATIONS.items():
-        result = run_simulation_analysis(sim_name, sim_class, config, steps=500)
-        results.append(result)
+    all_results = {}
+    
+    for steps in steps_list:
+        print("=" * 70)
+        print(f"High-Order Entropy Analysis - {steps} steps")
+        print("=" * 70)
+        print("\nRunning simulations and collecting high-order entropy metrics...\n")
+        
+        results = []
+        for sim_name, (sim_class, config) in SIMULATIONS.items():
+            result = run_simulation_analysis(sim_name, sim_class, config, steps=steps)
+            results.append(result)
+        
+        all_results[steps] = results
+        
+        # Generate plots and summaries for this step count
+        step_output_dir = output_dir / f'step_{steps}'
+        step_output_dir.mkdir(parents=True, exist_ok=True)
+        
+        print(f"\n{'=' * 70}")
+        print(f"Generating plots and summaries for {steps} steps...")
+        print(f"{'=' * 70}\n")
+        
+        # Generate plots
+        generate_plots(results, step_output_dir)
+        
+        # Generate summary table
+        df = generate_summary_table(results, step_output_dir)
+        
+        # Save full results JSON
+        json_path = step_output_dir / 'high_order_entropy_results.json'
+        # Convert numpy arrays to lists for JSON serialization
+        json_results = []
+        for r in results:
+            json_r = r.copy()
+            if 'shannon_entropy_series' in json_r:
+                json_r['shannon_entropy_series'] = [float(x) for x in json_r['shannon_entropy_series']]
+            if 'high_order_entropy_series' in json_r:
+                json_r['high_order_entropy_series'] = [float(x) for x in json_r['high_order_entropy_series']]
+            json_results.append(json_r)
+        
+        with open(json_path, 'w') as f:
+            json.dump(json_results, f, indent=2)
+        print(f"  ✓ Saved: high_order_entropy_results.json")
+        
+        print(f"\n{'=' * 70}")
+        print(f"Results saved to: {step_output_dir}")
+        print(f"{'=' * 70}\n")
+        
+        # Print summary
+        print(f"\nSummary Statistics ({steps} steps):")
+        print("-" * 70)
+        successful = [r for r in results if r.get('status') == 'success']
+        hoe_values = [r['avg_high_order_entropy'] for r in successful]
+        if hoe_values:
+            print(f"Average High-Order Entropy: {np.mean(hoe_values):.4f} bits")
+            print(f"Std Dev: {np.std(hoe_values):.4f} bits")
+            print(f"Min: {np.min(hoe_values):.4f} bits ({successful[np.argmin(hoe_values)]['simulation']})")
+            print(f"Max: {np.max(hoe_values):.4f} bits ({successful[np.argmax(hoe_values)]['simulation']})")
+        print()
+    
+    # Generate comparison plot between 500 and 5000 steps
+    print("=" * 70)
+    print("Generating comparison between step counts...")
+    print("=" * 70)
+    generate_step_comparison(all_results, output_dir)
     
     print(f"\n{'=' * 70}")
     print("Generating plots and summaries...")

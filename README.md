@@ -19,7 +19,7 @@ This project implements a suite of artificial life simulations including:
 Each simulation includes comprehensive metrics collection for:
 - Computational load (CPU time, memory usage, complexity)
 - Energy consumption estimation
-- Entropy and information-theoretic measures
+- Entropy and information-theoretic measures (Shannon entropy, high-order entropy)
 - Thermodynamic parameter space analysis
 
 ## Installation
@@ -41,22 +41,22 @@ metrics = sim.get_metrics_summary()
 print(metrics)
 ```
 
-### Run experiments from configuration:
+### Generate snapshots:
 
 ```bash
-python run_experiments.py --config configs/simulations.yaml
+python generate_snapshots.py  # Creates snapshots at 50 and 500 steps
 ```
 
-### Run parameter sweeps:
+### Generate comprehensive metrics report:
 
-```python
-from run_experiments import run_parameter_sweep
+```bash
+python generate_metrics_report.py  # Creates report with plots at 5, 50, 500, 5000 steps
+```
 
-results = run_parameter_sweep(
-    'conway_2d',
-    param_ranges={'density': [0.1, 0.2, 0.3, 0.4, 0.5]},
-    steps=100
-)
+### Analyze high-order entropy:
+
+```bash
+python analyze_high_order_entropy.py  # Analyzes high-order entropy across step counts
 ```
 
 ## Project Structure
@@ -79,28 +79,25 @@ alifeencylopedia/
 └── docs/                # Documentation
 ```
 
+## Results and Reports
+
+### Comprehensive Metrics Report
+**[Metrics Report with Plots](data/processed/metrics_report/METRICS_REPORT.md)** - Complete analysis with plots showing:
+- Shannon entropy and high-order entropy across all simulations
+- Computational cost (CPU time, memory usage)
+- Energy consumption
+- Comparisons across step counts (5, 50, 500, 5000 steps)
+- Time series evolution
+
+### Visualizations
+- **Snapshots Gallery**: [data/processed/snapshots/gallery.html](data/processed/snapshots/gallery.html) - Visual snapshots of all simulations at 50 and 500 steps
+
 ## Documentation
 
-See the [docs/](docs/) directory for detailed documentation on:
-- [Simulation Guide](docs/simulations.md)
-- [Metrics and Analysis](docs/metrics.md)
-- [Parameter Space Analysis](docs/parameter_space.md)
-- [Visualization Guide](docs/visualization.md)
-
-## Sections
-
-### 1. Seminar
-Materials and resources related to seminars can be found in the [`seminar/`](./seminar/) folder.
-
-### 2. General Bibliographies
-General bibliography resources are located in the [`bibliographies/`](./bibliographies/) folder.
-
-### 3. Encyclopedia Content
-Main encyclopedia entries and content are organized in the root directory and throughout the repository.
-
-## License
-
-[Add your license here]
+- [Simulation Guide](docs/simulations.md) - How to use each simulation
+- [Citations](docs/citations.md) - References for each simulation class
+- [BFF References](docs/bff_references.md) - Extended Brainfuck specification
+- [Xenobots References](docs/xenobots_references.md) - Implementation notes
 
 ## Citation
 
