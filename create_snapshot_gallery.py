@@ -5,9 +5,10 @@ from pathlib import Path
 from datetime import datetime
 from collections import defaultdict
 import json
+import re
 
 def create_gallery(output_dir: str = 'data/processed/snapshots'):
-    """Create HTML gallery of snapshots with side-by-side 50 and 500 step views"""
+    """Create HTML gallery of snapshots showing all available step counts"""
     snapshots_dir = Path(output_dir)
     
     if not snapshots_dir.exists():
@@ -21,18 +22,31 @@ def create_gallery(output_dir: str = 'data/processed/snapshots'):
         print("No snapshot images found")
         return
     
-    # Group by simulation name and step count
-    simulations = defaultdict(dict)
-    step_counts = [5, 50, 500, 5000]
+    # Group by simulation name, mutation status, and step count
+    # Dynamically detect step counts from filenames
+    simulations = defaultdict(lambda: defaultdict(dict))
+    all_step_counts = set()
+    
+    # Pattern to match _step{number} or _mutated_step{number} in filename
+    step_pattern = re.compile(r'_step(\d+)$')
+    mutated_pattern = re.compile(r'_mutated')
     
     for png_file in png_files:
         name = png_file.stem
-        for step in step_counts:
-            step_str = f'_step{step}'
-            if step_str in name:
-                sim_name = name.replace(step_str, '')
-                simulations[sim_name][f'step{step}'] = png_file.name
-                break
+        # Find step count in filename
+        match = step_pattern.search(name)
+        if match:
+            step = int(match.group(1))
+            all_step_counts.add(step)
+            # Check if mutated
+            is_mutated = bool(mutated_pattern.search(name))
+            # Extract base simulation name (remove _mutated and _step{number})
+            sim_name = name[:match.start()].replace('_mutated', '')
+            mutations_key = 'mutated' if is_mutated else 'normal'
+            simulations[sim_name][mutations_key][f'step{step}'] = png_file.name
+    
+    # Sort step counts
+    step_counts = sorted(all_step_counts)
     
     # Create HTML
     # Load compression data if available
@@ -42,7 +56,9 @@ def create_gallery(output_dir: str = 'data/processed/snapshots'):
         with open(compression_file, 'r') as f:
             comp_results = json.load(f)
             for comp in comp_results:
-                key = f"{comp['simulation']}_step{comp['steps']}"
+                # Handle both mutated and normal versions
+                mutation_suffix = "_mutated" if comp.get('mutated', False) else ""
+                key = f"{comp['simulation']}{mutation_suffix}_step{comp['steps']}"
                 compression_data[key] = comp
     
     html_content = f"""<!DOCTYPE html>
@@ -81,6 +97,27 @@ def create_gallery(output_dir: str = 'data/processed/snapshots'):
             display: flex;
             flex-direction: column;
         }}
+        .snapshot-row {{
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: flex-start;
+        }}
+        .snapshot-item {{
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 150px;
+            max-width: 300px;
+        }}
+        @media (max-width: 1200px) {{
+            .snapshot-item {{
+                min-width: 120px;
+                max-width: 250px;
+            }}
+        }}
         .snapshot img {{
             width: 100%;
             height: auto;
@@ -92,7 +129,12 @@ def create_gallery(output_dir: str = 'data/processed/snapshots'):
             height: auto;
             border: 1px solid #ddd;
             border-radius: 4px;
-            margin-bottom: 8px;
+        }}
+        .snapshot-item img {{
+            width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
         }}
         .snapshot h3, .snapshot-pair h3 {{
             margin-top: 8px;
@@ -125,7 +167,7 @@ def create_gallery(output_dir: str = 'data/processed/snapshots'):
     <h1>Simulation Snapshots Gallery</h1>
     <p class="info">Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</p>
     <p class="info">Total simulations: {len(simulations)}</p>
-    <p class="info">Step counts: {', '.join(map(str, step_counts))}</p>
+    <p class="info">Step counts found: {', '.join(map(str, step_counts))}</p>
     
     <div class="gallery">
 """
@@ -135,31 +177,55 @@ def create_gallery(output_dir: str = 'data/processed/snapshots'):
         sim_data = simulations[sim_name]
         display_name = sim_name.replace('_', ' ').title()
         
-        # Show all available step counts
-        available_steps = []
+        # Show all available step counts, with both mutated and normal versions
         for step in step_counts:
             step_key = f'step{step}'
-            if step_key in sim_data:
-                available_steps.append((step, sim_data[step_key]))
-        
-        if available_steps:
-            html_content += f"""
-        <div class="snapshot-pair">
-            <h3>{display_name}</h3>
-"""
-            for step, filename in available_steps:
-                comp_key = f"{sim_name}_step{step}"
-                comp_info = ""
-                if comp_key in compression_data:
-                    comp = compression_data[comp_key]
-                    comp_info = f'<div class="compression-info">Compression: {comp["compression_percent"]:.1f}% ({comp["compression_ratio"]:.3f})</div>'
-                
+            normal_file = sim_data.get('normal', {}).get(step_key)
+            mutated_file = sim_data.get('mutated', {}).get(step_key)
+            
+            # Only show if at least one version exists
+            if normal_file or mutated_file:
                 html_content += f"""
-            <div class="step-label">{step} steps:</div>
-            <img src="{filename}" alt="{display_name} - {step} steps">
-            {comp_info}
+        <div class="snapshot-pair">
+            <h3>{display_name} - {step} steps</h3>
+            <div class="snapshot-row">
 """
-            html_content += """
+                # Show normal version
+                if normal_file:
+                    comp_key = f"{sim_name}_step{step}"
+                    comp_info = ""
+                    if comp_key in compression_data:
+                        comp = compression_data[comp_key]
+                        if not comp.get('mutated', False):
+                            comp_info = f'<div class="compression-info">Compression: {comp["compression_percent"]:.1f}% ({comp["compression_ratio"]:.3f})</div>'
+                    
+                    html_content += f"""
+                <div class="snapshot-item">
+                    <div class="step-label">Normal:</div>
+                    <img src="{normal_file}" alt="{display_name} - Normal - {step} steps">
+                    {comp_info}
+                </div>
+"""
+                
+                # Show mutated version
+                if mutated_file:
+                    comp_key = f"{sim_name}_mutated_step{step}"
+                    comp_info = ""
+                    if comp_key in compression_data:
+                        comp = compression_data[comp_key]
+                        if comp.get('mutated', False):
+                            comp_info = f'<div class="compression-info">Compression: {comp["compression_percent"]:.1f}% ({comp["compression_ratio"]:.3f})</div>'
+                    
+                    html_content += f"""
+                <div class="snapshot-item">
+                    <div class="step-label">Mutated:</div>
+                    <img src="{mutated_file}" alt="{display_name} - Mutated - {step} steps">
+                    {comp_info}
+                </div>
+"""
+                
+                html_content += """
+            </div>
         </div>
 """
     

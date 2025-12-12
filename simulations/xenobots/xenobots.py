@@ -319,10 +319,17 @@ class Xenobots(BaseSimulation):
                     bot1['velocity'] += repulsion_force * dt
                     bot2['velocity'] -= repulsion_force * dt
         
-        # Mutation (based on mutation.py)
-        for xenobot in self.xenobots:
-            if random.random() < self.mutation_rate * dt:
-                self._mutate_xenobot(xenobot)
+        # Mutation (based on mutation.py) - only if enabled
+        if self.enable_mutations:
+            for xenobot in self.xenobots:
+                if random.random() < self.mutation_rate * dt:
+                    self._mutate_xenobot(xenobot)
+    
+    def apply_mutations(self):
+        """Apply mutations: additional mutations beyond those in step()"""
+        # Mutations are already handled in step() when enable_mutations is True
+        # This method exists for consistency but doesn't add extra mutations
+        pass
     
     def _mutate_xenobot(self, xenobot: Dict):
         """Mutate xenobot CPPN and regenerate structure"""

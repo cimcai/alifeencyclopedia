@@ -97,6 +97,24 @@ class LangtonLoops(BaseSimulation):
         
         self.grid = new_grid
     
+    def apply_mutations(self):
+        """Apply mutations: randomly change cell states with probability mutation_rate"""
+        if not self.enable_mutations or self.mutation_rate <= 0:
+            return
+        
+        # Randomly change cells based on mutation rate
+        num_cells = self.width * self.height
+        num_mutations = int(num_cells * self.mutation_rate)
+        if num_mutations > 0:
+            flat_indices = np.random.choice(num_cells, size=num_mutations, replace=False)
+            y_indices = flat_indices // self.width
+            x_indices = flat_indices % self.width
+            # Randomly assign new state
+            self.grid[y_indices, x_indices] = np.random.choice(
+                [self.EMPTY, self.SHEATH, self.CORE, self.TRANSITION],
+                size=num_mutations
+            )
+    
     def _count_neighbors(self, state_value: int) -> np.ndarray:
         """Count neighbors of a specific state"""
         kernel = np.ones((3, 3), dtype=np.uint8)

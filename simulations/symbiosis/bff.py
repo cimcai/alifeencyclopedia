@@ -303,10 +303,17 @@ class BFFSymbiosis(BaseSimulation):
         
         self.programs = [p for p in self.programs if p['alive']]
         
-        # Mutations
-        for program in self.programs:
-            if random.random() < self.mutation_rate * len(str(program['code'])):
-                self._mutate_program(program)
+        # Mutations (only if enabled)
+        if self.enable_mutations:
+            for program in self.programs:
+                if random.random() < self.mutation_rate * len(str(program['code'])):
+                    self._mutate_program(program)
+    
+    def apply_mutations(self):
+        """Apply mutations: additional mutations beyond those in step()"""
+        # Mutations are already handled in step() when enable_mutations is True
+        # This method exists for consistency but doesn't add extra mutations
+        pass
     
     def _mutate_program(self, program: Dict):
         """Mutate a program's code"""

@@ -182,31 +182,31 @@ def plot_lenia(state, ax, title):
     ax.axis('off')
 
 def plot_stringmol(state, ax, title):
-    """Plot Stringmol - show actual strings"""
+    """Plot Stringmol - show actual strings with compact spacing"""
     strings = state['strings']
-    
+
     # Display strings as text
     ax.axis('off')
-    
-    # Show up to 20 strings, one per line
-    display_strings = strings[:20] if len(strings) > 20 else strings
-    
-    # Create text display
-    y_pos = 0.95
-    line_height = 0.04
-    
+
+    # Show more strings with smaller text and tighter spacing
+    display_strings = strings[:40] if len(strings) > 40 else strings
+
+    # Create text display with smaller font and tighter spacing
+    y_pos = 0.98
+    line_height = 0.022  # Reduced from 0.04 for tighter spacing
+
     ax.text(0.5, 1.0, f"{title}\n{state['num_strings']} strings, Avg Length: {state['avg_length']:.1f}", 
-            ha='center', va='top', fontsize=14, weight='bold', transform=ax.transAxes)
-    
+            ha='center', va='top', fontsize=11, weight='bold', transform=ax.transAxes)
+
     for i, s in enumerate(display_strings):
-        # Truncate long strings for display
-        display_str = s if len(s) <= 60 else s[:57] + '...'
-        ax.text(0.05, y_pos - i * line_height, f"{i+1:2d}. {display_str}", 
-                ha='left', va='top', fontsize=9, family='monospace', transform=ax.transAxes)
+        # Truncate long strings for display (can show more chars with smaller font)
+        display_str = s if len(s) <= 80 else s[:77] + '...'
+        ax.text(0.02, y_pos - i * line_height, f"{i+1:2d}. {display_str}", 
+                ha='left', va='top', fontsize=7, family='monospace', transform=ax.transAxes)
     
-    if len(strings) > 20:
-        ax.text(0.5, y_pos - 20 * line_height, f"... and {len(strings) - 20} more strings", 
-                ha='center', va='top', fontsize=9, style='italic', transform=ax.transAxes)
+    if len(strings) > 40:
+        ax.text(0.5, y_pos - 40 * line_height, f"... and {len(strings) - 40} more strings", 
+                ha='center', va='top', fontsize=7, style='italic', transform=ax.transAxes)
 
 def plot_avida(state, ax, title):
     """Plot Avida memory state"""
@@ -398,50 +398,63 @@ def generate_snapshots(steps: int = 50, output_dir: str = 'data/processed/snapsh
     }
     
     for sim_name, (sim_class, config) in SIMULATIONS.items():
-        try:
-            print(f"\n[{sim_name}] Generating snapshot...", end=' ', flush=True)
-            
-            # Run simulation
-            sim = sim_class(config=config)
-            sim.run(steps=steps, collect_metrics=True)
-            state = sim.get_state()
-            
-            # Get appropriate plot function
-            plot_func = plot_functions.get(sim_name, plot_conway_2d)
-            
-            # Create figure - use 3D projection for Conway 3D
-            # Smaller tile size for gallery view
-            if sim_name == 'conway_3d':
-                fig = plt.figure(figsize=(6, 6))
-                ax = fig.add_subplot(111, projection='3d')
-            else:
-                fig, ax = plt.subplots(figsize=(5, 5))
-            
-            # Plot
-            if sim_name in ['conway_2d', 'conway_3d', 'langton_loops', 'wireworld', 'lenia']:
-                plot_func(state, ax, sim_name.replace('_', ' ').title())
-            elif sim_name in ['rule30', 'rule110']:
-                plot_func(state, ax, sim_name.replace('_', ' ').title())
-            elif sim_name == 'boids':
-                state_with_size = state.copy()
-                state_with_size['width'] = config.get('width', 800)
-                state_with_size['height'] = config.get('height', 600)
-                plot_func(state_with_size, ax, sim_name.replace('_', ' ').title())
-            else:
-                plot_func(state, ax, sim_name.replace('_', ' ').title())
-            
-            # Save
-            filename = output_path / f"{sim_name}_step{steps}.png"
-            plt.tight_layout()
-            plt.savefig(filename, dpi=150, bbox_inches='tight', facecolor='white')
-            plt.close()
-            
-            print(f"✓ Saved: {filename.name}")
-            
-        except Exception as e:
-            print(f"✗ Error: {e}")
-            import traceback
-            traceback.print_exc()
+        # Run both mutated and non-mutated versions
+        for mutated in [False, True]:
+            try:
+                mutation_label = "_mutated" if mutated else ""
+                print(f"\n[{sim_name}{mutation_label}] Generating snapshot...", end=' ', flush=True)
+                
+                # Create config with mutation settings
+                sim_config = config.copy()
+                sim_config['enable_mutations'] = mutated
+                sim_config['mutation_rate'] = 0.001  # 0.1% mutation rate
+                
+                # Run simulation
+                sim = sim_class(config=sim_config)
+                sim.run(steps=steps, collect_metrics=True)
+                state = sim.get_state()
+                
+                # Get appropriate plot function
+                plot_func = plot_functions.get(sim_name, plot_conway_2d)
+                
+                # Create figure - use 3D projection for Conway 3D
+                # Smaller tile size for gallery view
+                if sim_name == 'conway_3d':
+                    fig = plt.figure(figsize=(6, 6))
+                    ax = fig.add_subplot(111, projection='3d')
+                else:
+                    fig, ax = plt.subplots(figsize=(5, 5))
+                
+                # Create title with mutation indicator
+                title = sim_name.replace('_', ' ').title()
+                if mutated:
+                    title += " (Mutated)"
+                
+                # Plot
+                if sim_name in ['conway_2d', 'conway_3d', 'langton_loops', 'wireworld', 'lenia']:
+                    plot_func(state, ax, title)
+                elif sim_name in ['rule30', 'rule110']:
+                    plot_func(state, ax, title)
+                elif sim_name == 'boids':
+                    state_with_size = state.copy()
+                    state_with_size['width'] = config.get('width', 800)
+                    state_with_size['height'] = config.get('height', 600)
+                    plot_func(state_with_size, ax, title)
+                else:
+                    plot_func(state, ax, title)
+                
+                # Save
+                filename = output_path / f"{sim_name}{mutation_label}_step{steps}.png"
+                plt.tight_layout()
+                plt.savefig(filename, dpi=150, bbox_inches='tight', facecolor='white')
+                plt.close()
+                
+                print(f"✓ Saved: {filename.name}")
+                
+            except Exception as e:
+                print(f"✗ Error: {e}")
+                import traceback
+                traceback.print_exc()
     
     print(f"\n{'=' * 70}")
     print(f"Snapshots saved to: {output_path}")
@@ -501,8 +514,12 @@ def main():
         output_path = Path('data/processed/snapshots')
         for img_file in output_path.glob(f'*_step{steps}.png'):
             comp_data = analyze_image_compression(img_file)
+            # Extract simulation name (remove _mutated and _step{steps})
+            sim_name = img_file.stem.replace(f'_step{steps}', '').replace('_mutated', '')
+            is_mutated = '_mutated' in img_file.stem
             compression_results.append({
-                'simulation': img_file.stem.replace(f'_step{steps}', ''),
+                'simulation': sim_name,
+                'mutated': is_mutated,
                 'steps': steps,
                 'filename': img_file.name,
                 **comp_data

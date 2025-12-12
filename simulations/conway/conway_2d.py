@@ -62,6 +62,22 @@ class Conway2D(BaseSimulation):
         
         self.grid = (survival | birth).astype(np.uint8)
     
+    def apply_mutations(self):
+        """Apply mutations: randomly flip cells with probability mutation_rate"""
+        if not self.enable_mutations or self.mutation_rate <= 0:
+            return
+        
+        # Randomly flip cells based on mutation rate
+        num_cells = self.width * self.height
+        num_mutations = int(num_cells * self.mutation_rate)
+        
+        if num_mutations > 0:
+            # Randomly select cells to flip
+            flat_indices = np.random.choice(num_cells, size=num_mutations, replace=False)
+            y_indices = flat_indices // self.width
+            x_indices = flat_indices % self.width
+            self.grid[y_indices, x_indices] = 1 - self.grid[y_indices, x_indices]
+    
     def get_state(self) -> np.ndarray:
         """Get current grid state"""
         return self.grid.copy()

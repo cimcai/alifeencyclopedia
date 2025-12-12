@@ -116,11 +116,18 @@ class Tierra(BaseSimulation):
                 self.creatures[i]['alive'] = False
             self.creatures = [c for c in self.creatures if c['alive']]
         
-        # Mutations
-        for creature in self.creatures:
-            if random.random() < self.mutation_rate * (creature['end'] - creature['start']):
-                mut_pos = random.randint(creature['start'], creature['end'] - 1)
-                self.memory[mut_pos] = random.randint(0, 11)
+        # Mutations (only if enabled)
+        if self.enable_mutations:
+            for creature in self.creatures:
+                if random.random() < self.mutation_rate * (creature['end'] - creature['start']):
+                    mut_pos = random.randint(creature['start'], creature['end'] - 1)
+                    self.memory[mut_pos] = random.randint(0, 11)
+    
+    def apply_mutations(self):
+        """Apply mutations: additional mutations beyond those in step()"""
+        # Mutations are already handled in step() when enable_mutations is True
+        # This method exists for consistency but doesn't add extra mutations
+        pass
     
     def _execute_instruction(self, creature: Dict, instruction: int):
         """Execute a single instruction"""

@@ -84,11 +84,12 @@ class Stringmol(BaseSimulation):
         new_strings = []
         
         for string in self.strings:
-            # Mutations
+            # Mutations (only if enabled)
             mutated_string = string.copy()
-            for i in range(len(mutated_string)):
-                if random.random() < self.mutation_rate:
-                    mutated_string[i] = random.choice(self.alphabet)
+            if self.enable_mutations:
+                for i in range(len(mutated_string)):
+                    if random.random() < self.mutation_rate:
+                        mutated_string[i] = random.choice(self.alphabet)
             
             # Reactions
             if random.random() < self.reaction_rate:

@@ -110,11 +110,24 @@ class Avida(BaseSimulation):
                     creature['ip'] = creature['start']
                 
                 instruction = self.memory[creature['ip']]
+                
+                # Execute instruction first (may modify energy)
                 self._execute_instruction(creature, instruction)
                 
                 creature['ip'] = (creature['ip'] + 1) % self.memory_size
                 creature['age'] += 1
+                
+                # Energy cost per instruction (after potential gains from instruction)
                 creature['energy'] -= self.energy_per_instruction
+                
+                # Base energy gain per instruction (creatures need energy source to survive)
+                # This represents the "soup" providing energy, similar to how Tierra works
+                # Tierra survives because ADD (+10) and DIV (+5) instructions provide energy
+                # With random code, creatures hit beneficial instructions occasionally
+                # For Avida to survive similarly, need base energy gain
+                # With 100 instructions/step, ~1.0 gain per instruction = roughly break even
+                # This allows survival for many steps, giving time for evolution
+                creature['energy'] += 1.0  # Base gain to allow survival (roughly break even)
                 
                 # Update fitness
                 creature['fitness'] = self._compute_fitness(creature)
@@ -147,13 +160,20 @@ class Avida(BaseSimulation):
                 c['alive'] = False
             self.creatures = [c for c in self.creatures if c['alive']]
         
-        # Mutations
-        for creature in self.creatures:
-            if random.random() < self.mutation_rate * (creature['end'] - creature['start']):
-                mut_pos = random.randint(creature['start'], creature['end'] - 1)
-                self.memory[mut_pos] = random.randint(0, 15)
+        # Mutations (only if enabled)
+        if self.enable_mutations:
+            for creature in self.creatures:
+                if random.random() < self.mutation_rate * (creature['end'] - creature['start']):
+                    mut_pos = random.randint(creature['start'], creature['end'] - 1)
+                    self.memory[mut_pos] = random.randint(0, 15)
         
         self.generation += 1
+    
+    def apply_mutations(self):
+        """Apply mutations: additional mutations beyond those in step()"""
+        # Mutations are already handled in step() when enable_mutations is True
+        # This method exists for consistency but doesn't add extra mutations
+        pass
     
     def _execute_instruction(self, creature: Dict, instruction: int):
         """Execute a single instruction"""
@@ -172,7 +192,9 @@ class Avida(BaseSimulation):
             if creature['registers'][0] > 0 and creature['registers'][1] > 0:
                 creature['registers'][0] = (creature['registers'][0] * creature['registers'][1]) % 256
                 creature['energy'] += 10
-            creature['energy'] -= 20
+            else:
+                # MUL is costly if registers are zero
+                creature['energy'] -= 5
         elif instruction == self.DIV:
             if creature['registers'][1] > 0:
                 creature['registers'][0] = creature['registers'][0] // creature['registers'][1]

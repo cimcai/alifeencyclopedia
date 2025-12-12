@@ -88,6 +88,21 @@ class Boids(BaseSimulation):
             self.positions[:, 0] = self.positions[:, 0] % self.width
             self.positions[:, 1] = self.positions[:, 1] % self.height
     
+    def apply_mutations(self):
+        """Apply mutations: add small random perturbations to positions and velocities"""
+        if not self.enable_mutations or self.mutation_rate <= 0:
+            return
+        
+        # Add small random perturbations to velocities (representing environmental noise)
+        noise_scale = self.mutation_rate * self.max_speed
+        if self.is_3d:
+            noise = np.random.normal(0, noise_scale, (self.num_boids, 3))
+        else:
+            noise = np.random.normal(0, noise_scale, (self.num_boids, 2))
+        
+        self.velocities += noise
+        self.velocities = self._limit_magnitude(self.velocities, self.max_speed)
+    
     def _calculate_alignment(self) -> np.ndarray:
         """Calculate alignment force (steer towards average heading of neighbors)"""
         neighbor_count = np.zeros_like(self.velocities)

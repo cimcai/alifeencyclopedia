@@ -70,6 +70,17 @@ class Rule30(BaseSimulation):
         # Apply rule
         self.grid = self.rule_table[rule_indices]
     
+    def apply_mutations(self):
+        """Apply mutations: randomly flip cells with probability mutation_rate"""
+        if not self.enable_mutations or self.mutation_rate <= 0:
+            return
+        
+        # Randomly flip cells based on mutation rate
+        num_mutations = int(self.width * self.mutation_rate)
+        if num_mutations > 0:
+            indices = np.random.choice(self.width, size=num_mutations, replace=False)
+            self.grid[indices] = 1 - self.grid[indices]
+    
     def get_state(self) -> np.ndarray:
         """Get current grid state"""
         return self.grid.copy()

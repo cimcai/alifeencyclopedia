@@ -29,6 +29,10 @@ class BaseSimulation(ABC):
         self.step_count = 0
         self.running = False
         
+        # Mutation configuration
+        self.enable_mutations = self.config.get('enable_mutations', False)
+        self.mutation_rate = self.config.get('mutation_rate', 0.001)  # Default: 0.1% per step
+        
         # Metrics tracking
         self.metrics = {
             'computational': {
@@ -90,6 +94,10 @@ class BaseSimulation(ABC):
             
             self.step()
             self.step_count += 1
+            
+            # Apply mutations after step if enabled
+            if self.enable_mutations:
+                self.apply_mutations()
             
             if collect_metrics:
                 step_end_time = time.perf_counter()
@@ -225,4 +233,15 @@ class BaseSimulation(ABC):
             }
         }
         self.step_count = 0
+    
+    def apply_mutations(self):
+        """Apply mutations to the simulation state
+        
+        This method should be overridden by subclasses to implement
+        simulation-specific mutation logic. Called after each step()
+        if enable_mutations is True.
+        
+        Default implementation does nothing - subclasses should override.
+        """
+        pass
 

@@ -94,6 +94,32 @@ class GeneticAlgorithm(BaseSimulation):
         self.fitness_scores = np.array([self.fitness_function(genome) for genome in self.population])
         self.generation += 1
     
+    def apply_mutations(self):
+        """Apply additional mutations: randomly modify genomes with probability mutation_rate"""
+        if not self.enable_mutations or self.mutation_rate <= 0:
+            return
+        
+        # Apply random mutations to random individuals
+        num_mutations = int(self.population_size * self.mutation_rate)
+        if num_mutations > 0:
+            indices = np.random.choice(self.population_size, size=num_mutations, replace=False)
+            for idx in indices:
+                # Randomly modify a gene
+                gene_idx = np.random.randint(0, self.genome_length)
+                if self.genome_type == 'binary':
+                    self.population[idx, gene_idx] = 1 - self.population[idx, gene_idx]
+                elif self.genome_type == 'real':
+                    self.population[idx, gene_idx] = np.random.random()
+                elif self.genome_type == 'permutation':
+                    # Swap two random positions
+                    pos2 = np.random.randint(0, self.genome_length)
+                    self.population[idx, gene_idx], self.population[idx, pos2] = \
+                        self.population[idx, pos2], self.population[idx, gene_idx]
+            
+            # Recalculate fitness for mutated individuals
+            for idx in indices:
+                self.fitness_scores[idx] = self.fitness_function(self.population[idx])
+    
     def _select_parents(self) -> List[np.ndarray]:
         """Select parents based on selection method"""
         if self.selection_method == 'tournament':

@@ -97,6 +97,16 @@ class Lenia(BaseSimulation):
         # Update grid
         self.grid = np.clip(self.grid + self.dt * growth, 0, 1)
     
+    def apply_mutations(self):
+        """Apply mutations: add small random noise to grid values"""
+        if not self.enable_mutations or self.mutation_rate <= 0:
+            return
+        
+        # Add small random noise to grid values
+        noise_scale = self.mutation_rate * 0.1  # Small noise relative to [0,1] range
+        noise = np.random.normal(0, noise_scale, self.grid.shape)
+        self.grid = np.clip(self.grid + noise, 0, 1)
+    
     def get_state(self) -> np.ndarray:
         """Get current grid state"""
         return self.grid.copy()

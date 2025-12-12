@@ -77,6 +77,21 @@ class Wireworld(BaseSimulation):
         
         self.grid = new_grid
     
+    def apply_mutations(self):
+        """Apply mutations: randomly change cell states with probability mutation_rate"""
+        if not self.enable_mutations or self.mutation_rate <= 0:
+            return
+        
+        # Randomly change cells based on mutation rate
+        num_cells = self.width * self.height
+        num_mutations = int(num_cells * self.mutation_rate)
+        if num_mutations > 0:
+            flat_indices = np.random.choice(num_cells, size=num_mutations, replace=False)
+            y_indices = flat_indices // self.width
+            x_indices = flat_indices % self.width
+            # Randomly assign new state (0=empty, 1=conductor, 2=electron_head, 3=electron_tail)
+            self.grid[y_indices, x_indices] = np.random.choice([0, 1, 2, 3], size=num_mutations)
+    
     def get_state(self) -> np.ndarray:
         """Get current grid state"""
         return self.grid.copy()
