@@ -1,0 +1,18 @@
+{
+  "conway_2d": {
+    "status": "error",
+    "error": "No module named 'psutil'"
+  },
+  "conway_3d": {
+    "status": "error",
+    "error": "No module named 'psutil'"
+  },
+  "rule110": {
+    "status": "error",
+    "error": "No module named 'psutil'"
+  },
+  "boids": {
+    "status": "error",
+    "error": "No module named 'psutil'"
+  }
+}

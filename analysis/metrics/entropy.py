@@ -1,0 +1,222 @@
+"""Entropy and information-theoretic measures"""
+
+import numpy as np
+from typing import Dict, Any, List, Optional, Union
+from scipy.stats import entropy as scipy_entropy
+from sklearn.metrics import mutual_info_score
+
+
+class EntropyMetrics:
+    """Entropy and information-theoretic metrics"""
+    
+    def shannon_entropy(self, data: np.ndarray, base: int = 2) -> float:
+        """
+        Calculate Shannon entropy
+        
+        Args:
+            data: Input data (will be discretized if continuous)
+            base: Logarithm base (2 for bits, e for nats)
+        
+        Returns:
+            Shannon entropy
+        """
+        # Discretize if continuous
+        if data.dtype == float or np.any(data != data.astype(int)):
+            # Use histogram for continuous data
+            hist, _ = np.histogram(data, bins=50)
+            hist = hist[hist > 0]
+            probs = hist / hist.sum()
+        else:
+            # Discrete data
+            unique, counts = np.unique(data, return_counts=True)
+            probs = counts / counts.sum()
+        
+        return scipy_entropy(probs, base=base)
+    
+    def joint_entropy(self, data1: np.ndarray, data2: np.ndarray, base: int = 2) -> float:
+        """
+        Calculate joint entropy H(X, Y)
+        
+        Args:
+            data1: First variable
+            data2: Second variable
+            base: Logarithm base
+        
+        Returns:
+            Joint entropy
+        """
+        # Create joint distribution
+        if len(data1) != len(data2):
+            raise ValueError("Data arrays must have same length")
+        
+        # Discretize
+        bins = 20
+        hist_2d, _, _ = np.histogram2d(data1, data2, bins=bins)
+        hist_flat = hist_2d.flatten()
+        hist_flat = hist_flat[hist_flat > 0]
+        probs = hist_flat / hist_flat.sum()
+        
+        return scipy_entropy(probs, base=base)
+    
+    def mutual_information(self, data1: np.ndarray, data2: np.ndarray, base: int = 2) -> float:
+        """
+        Calculate mutual information I(X; Y)
+        
+        Args:
+            data1: First variable
+            data2: Second variable
+            base: Logarithm base
+        
+        Returns:
+            Mutual information
+        """
+        # Discretize for mutual information calculation
+        bins = 20
+        data1_disc = np.digitize(data1, np.linspace(data1.min(), data1.max(), bins))
+        data2_disc = np.digitize(data2, np.linspace(data2.min(), data2.max(), bins))
+        
+        # Use sklearn's mutual_info_score
+        mi = mutual_info_score(data1_disc, data2_disc)
+        
+        # Convert to desired base
+        if base != 2:
+            mi = mi / np.log2(base)
+        
+        return mi
+    
+    def conditional_entropy(self, data1: np.ndarray, data2: np.ndarray, base: int = 2) -> float:
+        """
+        Calculate conditional entropy H(X|Y)
+        
+        Args:
+            data1: Variable X
+            data2: Variable Y (condition)
+            base: Logarithm base
+        
+        Returns:
+            Conditional entropy
+        """
+        h_x = self.shannon_entropy(data1, base=base)
+        mi_xy = self.mutual_information(data1, data2, base=base)
+        
+        return h_x - mi_xy
+    
+    def kolmogorov_complexity_approximation(self, data: np.ndarray) -> float:
+        """
+        Approximate Kolmogorov complexity using compression
+        
+        Args:
+            data: Input data
+        
+        Returns:
+            Approximate complexity (compressed size)
+        """
+        # Simple approximation: use gzip compression ratio
+        import gzip
+        
+        data_bytes = data.tobytes()
+        compressed = gzip.compress(data_bytes)
+        
+        # Complexity approximation: compressed size
+        complexity = len(compressed)
+        
+        return complexity
+    
+    def information_flow(self, time_series: List[np.ndarray], 
+                        window_size: int = 10) -> np.ndarray:
+        """
+        Calculate information flow over time
+        
+        Args:
+            time_series: List of states over time
+            window_size: Window size for calculating flow
+        
+        Returns:
+            Array of information flow values
+        """
+        if len(time_series) < window_size + 1:
+            return np.array([])
+        
+        flows = []
+        for i in range(len(time_series) - window_size):
+            window = time_series[i:i+window_size+1]
+            
+            # Calculate entropy change
+            entropy_start = self.shannon_entropy(window[0])
+            entropy_end = self.shannon_entropy(window[-1])
+            
+            # Information flow = entropy change
+            flow = entropy_end - entropy_start
+            flows.append(flow)
+        
+        return np.array(flows)
+    
+    def thermodynamic_entropy_analog(self, state_space_volume: float) -> float:
+        """
+        Calculate thermodynamic entropy analog: S = k * log(Ω)
+        
+        Args:
+            state_space_volume: Volume of accessible state space
+        
+        Returns:
+            Entropy analog
+        """
+        # Boltzmann constant (in appropriate units)
+        k = 1.0  # Normalized
+        
+        entropy = k * np.log(state_space_volume + 1e-10)
+        return entropy
+    
+    def entropy_production_rate(self, entropy_series: np.ndarray, 
+                               time_series: Optional[np.ndarray] = None) -> float:
+        """
+        Calculate entropy production rate
+        
+        Args:
+            entropy_series: Entropy values over time
+            time_series: Time values (if None, assumes unit steps)
+        
+        Returns:
+            Average entropy production rate
+        """
+        if len(entropy_series) < 2:
+            return 0.0
+        
+        if time_series is None:
+            time_series = np.arange(len(entropy_series))
+        
+        # Calculate derivative (entropy change per time)
+        entropy_diff = np.diff(entropy_series)
+        time_diff = np.diff(time_series)
+        
+        # Avoid division by zero
+        time_diff[time_diff == 0] = 1e-10
+        
+        rates = entropy_diff / time_diff
+        
+        # Average production rate (only positive changes)
+        positive_rates = rates[rates > 0]
+        if len(positive_rates) > 0:
+            return np.mean(positive_rates)
+        return 0.0
+    
+    def calculate_all_entropy_metrics(self, state: np.ndarray, 
+                                     previous_state: Optional[np.ndarray] = None) -> Dict[str, float]:
+        """
+        Calculate all entropy metrics for a state
+        
+        Returns:
+            Dictionary with all entropy metrics
+        """
+        metrics = {
+            'shannon_entropy': self.shannon_entropy(state),
+            'kolmogorov_complexity': self.kolmogorov_complexity_approximation(state)
+        }
+        
+        if previous_state is not None:
+            metrics['mutual_information'] = self.mutual_information(state, previous_state)
+            metrics['joint_entropy'] = self.joint_entropy(state, previous_state)
+            metrics['conditional_entropy'] = self.conditional_entropy(state, previous_state)
+        
+        return metrics
+

@@ -1,0 +1,66 @@
+{
+  "conway_2d": {
+    "simulation": "conway_2d",
+    "config": {
+      "width": 50,
+      "height": 50,
+      "density": 0.3,
+      "boundary": "wrap"
+    },
+    "steps": 100,
+    "metrics": {
+      "total_steps": 100,
+      "total_cpu_time": 0.0456,
+      "avg_step_time": 0.000456,
+      "max_memory_mb": 12.3,
+      "total_energy_joules": 0.000137,
+      "avg_entropy": 0.856,
+      "final_entropy": 0.892
+    },
+    "status": "success"
+  },
+  "boids": {
+    "simulation": "boids",
+    "config": {
+      "num_boids": 50,
+      "width": 800,
+      "height": 600,
+      "alignment": 0.05,
+      "cohesion": 0.05,
+      "separation": 0.1
+    },
+    "steps": 200,
+    "metrics": {
+      "total_steps": 200,
+      "total_cpu_time": 0.234,
+      "avg_step_time": 0.00117,
+      "max_memory_mb": 18.7,
+      "total_energy_joules": 0.000702,
+      "avg_entropy": 7.234,
+      "final_entropy": 7.456
+    },
+    "status": "success"
+  },
+  "lenia": {
+    "simulation": "lenia",
+    "config": {
+      "width": 100,
+      "height": 100,
+      "mu": 0.15,
+      "sigma": 0.015,
+      "dt": 0.1
+    },
+    "steps": 100,
+    "metrics": {
+      "total_steps": 100,
+      "total_cpu_time": 0.567,
+      "avg_step_time": 0.00567,
+      "max_memory_mb": 45.2,
+      "total_energy_joules": 0.001701,
+      "avg_entropy": 6.789,
+      "final_entropy": 7.012
+    },
+    "status": "success"
+  }
+}
+
