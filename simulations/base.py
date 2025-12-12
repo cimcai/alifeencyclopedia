@@ -116,9 +116,11 @@ class BaseSimulation(ABC):
         
         # Energy estimation (rough approximation)
         # Assuming ~3GHz CPU, ~1W per GHz for rough estimate
+        # Energy (Joules) = Power (Watts) × Time (seconds)
         cpu_freq_ghz = 3.0  # Default assumption
+        power_watts = cpu_freq_ghz * 1.0  # 1 Watt per GHz (simplified model)
         cpu_cycles = step_time * cpu_freq_ghz * 1e9
-        estimated_joules = (step_time * cpu_freq_ghz * 1.0) / 1000  # Rough: 1W per GHz
+        estimated_joules = power_watts * step_time  # Energy = Power × Time
         
         self.metrics['energy']['cpu_cycles'].append(cpu_cycles)
         self.metrics['energy']['estimated_joules'].append(estimated_joules)

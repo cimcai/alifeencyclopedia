@@ -48,7 +48,7 @@ SIMULATIONS = {
     'lenia': (Lenia, {'width': 50, 'height': 50}),
     'stringmol': (Stringmol, {'num_strings': 15, 'max_length': 30}),
     'avida': (Avida, {'memory_size': 5000, 'num_creatures': 5}),
-    'xenobots': (Xenobots, {'num_xenobots': 3, 'cells_per_xenobot': 50, 'world_size': 200}),
+    'xenobots': (Xenobots, {'num_xenobots': 3, 'voxel_size': (8, 8, 7), 'world_size': 100}),
     'bff_brainfuck': (BFFSymbiosis, {'language': 'brainfuck', 'num_programs': 10, 'program_length': 50}),
     'bff_forth': (BFFSymbiosis, {'language': 'forth', 'num_programs': 10, 'program_length': 50}),
 }

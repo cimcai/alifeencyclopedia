@@ -37,7 +37,7 @@ SIMULATIONS = {
     'lenia': (Lenia, {'width': 100, 'height': 100}),
     'stringmol': (Stringmol, {'num_strings': 20, 'max_length': 50}),
     'avida': (Avida, {'memory_size': 10000, 'num_creatures': 10}),
-    'xenobots': (Xenobots, {'num_xenobots': 5, 'cells_per_xenobot': 100, 'world_size': 500}),
+    'xenobots': (Xenobots, {'num_xenobots': 3, 'voxel_size': (8, 8, 7), 'world_size': 100}),
     'bff_brainfuck': (BFFSymbiosis, {'language': 'brainfuck', 'num_programs': 15, 'max_code_length': 50}),
     'bff_forth': (BFFSymbiosis, {'language': 'forth', 'num_programs': 15, 'max_code_length': 50}),
 }
@@ -223,22 +223,32 @@ def plot_avida(state, ax, title):
     ax.axis('off')
 
 def plot_xenobots(state, ax, title):
-    """Plot Xenobots positions"""
+    """Plot Xenobots - 3D voxel visualization (projected to 2D)"""
     ax.set_title(title, fontsize=12)
     
-    # Get world size from first xenobot if available
-    world_size = 500
+    world_size = 100  # Default for voxel-based
     
+    # Get actual state from simulation if available
+    # For now, show positions and voxel info
     for xenobot_info in state['xenobots']:
-        center = xenobot_info.get('center', [0, 0])
-        num_cells = xenobot_info.get('num_cells', 0)
-        ciliated_ratio = xenobot_info.get('ciliated_ratio', 0)
+        position = xenobot_info.get('position', [0, 0, 0])
+        num_muscle = xenobot_info.get('num_muscle_voxels', 0)
+        num_passive = xenobot_info.get('num_passive_voxels', 0)
+        density = xenobot_info.get('density', 0)
         
-        # Draw xenobot as circle
-        circle = plt.Circle(center, num_cells * 0.5, 
-                          color=plt.cm.RdYlGn(ciliated_ratio), 
-                          alpha=0.6, edgecolor='black', linewidth=1)
+        # Draw xenobot as circle, color based on muscle ratio
+        muscle_ratio = num_muscle / max(num_muscle + num_passive, 1)
+        size = (num_muscle + num_passive) * 0.3
+        
+        # Project 3D to 2D (x, y)
+        circle = plt.Circle((position[0], position[1]), size, 
+                          color=plt.cm.RdYlGn(muscle_ratio), 
+                          alpha=0.7, edgecolor='black', linewidth=1.5)
         ax.add_patch(circle)
+        
+        # Label with voxel info
+        ax.text(position[0], position[1], f'M:{num_muscle}\nP:{num_passive}', 
+               ha='center', va='center', fontsize=7, weight='bold')
     
     ax.set_xlim(0, world_size)
     ax.set_ylim(0, world_size)

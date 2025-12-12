@@ -4,6 +4,7 @@
 from pathlib import Path
 from datetime import datetime
 from collections import defaultdict
+import json
 
 def create_gallery(output_dir: str = 'data/processed/snapshots'):
     """Create HTML gallery of snapshots with side-by-side 50 and 500 step views"""
@@ -20,18 +21,30 @@ def create_gallery(output_dir: str = 'data/processed/snapshots'):
         print("No snapshot images found")
         return
     
-    # Group by simulation name
+    # Group by simulation name and step count
     simulations = defaultdict(dict)
+    step_counts = [5, 50, 500, 5000]
+    
     for png_file in png_files:
         name = png_file.stem
-        if '_step50' in name:
-            sim_name = name.replace('_step50', '')
-            simulations[sim_name]['step50'] = png_file.name
-        elif '_step500' in name:
-            sim_name = name.replace('_step500', '')
-            simulations[sim_name]['step500'] = png_file.name
+        for step in step_counts:
+            step_str = f'_step{step}'
+            if step_str in name:
+                sim_name = name.replace(step_str, '')
+                simulations[sim_name][f'step{step}'] = png_file.name
+                break
     
     # Create HTML
+    # Load compression data if available
+    compression_data = {}
+    compression_file = snapshots_dir / 'compression_analysis.json'
+    if compression_file.exists():
+        with open(compression_file, 'r') as f:
+            comp_results = json.load(f)
+            for comp in comp_results:
+                key = f"{comp['simulation']}_step{comp['steps']}"
+                compression_data[key] = comp
+    
     html_content = f"""<!DOCTYPE html>
 <html>
 <head>
@@ -95,6 +108,12 @@ def create_gallery(output_dir: str = 'data/processed/snapshots'):
             margin-top: 5px;
             margin-bottom: 3px;
         }}
+        .compression-info {{
+            font-size: 0.7em;
+            color: #999;
+            font-style: italic;
+            margin-top: 2px;
+        }}
         .info {{
             color: #666;
             font-size: 0.8em;
@@ -106,6 +125,7 @@ def create_gallery(output_dir: str = 'data/processed/snapshots'):
     <h1>Simulation Snapshots Gallery</h1>
     <p class="info">Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</p>
     <p class="info">Total simulations: {len(simulations)}</p>
+    <p class="info">Step counts: {', '.join(map(str, step_counts))}</p>
     
     <div class="gallery">
 """
@@ -115,32 +135,31 @@ def create_gallery(output_dir: str = 'data/processed/snapshots'):
         sim_data = simulations[sim_name]
         display_name = sim_name.replace('_', ' ').title()
         
-        # If we have both step counts, show them together
-        if 'step50' in sim_data and 'step500' in sim_data:
+        # Show all available step counts
+        available_steps = []
+        for step in step_counts:
+            step_key = f'step{step}'
+            if step_key in sim_data:
+                available_steps.append((step, sim_data[step_key]))
+        
+        if available_steps:
             html_content += f"""
         <div class="snapshot-pair">
             <h3>{display_name}</h3>
-            <div class="step-label">50 steps:</div>
-            <img src="{sim_data['step50']}" alt="{display_name} - 50 steps">
-            <div class="step-label">500 steps:</div>
-            <img src="{sim_data['step500']}" alt="{display_name} - 500 steps">
-        </div>
 """
-        # Otherwise show what we have
-        elif 'step50' in sim_data:
-            html_content += f"""
-        <div class="snapshot">
-            <img src="{sim_data['step50']}" alt="{display_name}">
-            <h3>{display_name}</h3>
-            <p class="info">50 steps</p>
-        </div>
+            for step, filename in available_steps:
+                comp_key = f"{sim_name}_step{step}"
+                comp_info = ""
+                if comp_key in compression_data:
+                    comp = compression_data[comp_key]
+                    comp_info = f'<div class="compression-info">Compression: {comp["compression_percent"]:.1f}% ({comp["compression_ratio"]:.3f})</div>'
+                
+                html_content += f"""
+            <div class="step-label">{step} steps:</div>
+            <img src="{filename}" alt="{display_name} - {step} steps">
+            {comp_info}
 """
-        elif 'step500' in sim_data:
-            html_content += f"""
-        <div class="snapshot">
-            <img src="{sim_data['step500']}" alt="{display_name}">
-            <h3>{display_name}</h3>
-            <p class="info">500 steps</p>
+            html_content += """
         </div>
 """
     

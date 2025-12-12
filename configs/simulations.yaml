@@ -126,15 +126,17 @@ avida:
   replication_threshold: 2000
 
 xenobots:
-  num_xenobots: 5
-  cells_per_xenobot: 100
-  world_size: 500
-  cell_radius: 5
-  adhesion_strength: 0.1
-  contraction_strength: 0.05
-  cilia_force: 0.02
-  cilia_frequency: 1.0
-  cell_type_ratio: 0.3
+  num_xenobots: 3
+  voxel_size: [8, 8, 7]  # 3D voxel grid size (x, y, z)
+  world_size: 100
+  voxel_dimension: 0.01  # Physical size of each voxel in meters
+  min_percent_full: 0.25  # Minimum voxel density (25%)
+  temp_amp: 39.47  # Temperature amplitude for muscle contraction
+  temp_freq: 5.0  # Temperature oscillation frequency (Hz)
+  temp_base: 25.0  # Base temperature
+  muscle_stiffness: 1e7
+  passive_stiffness: 1e7
+  mutation_rate: 0.1
 
 # Parameter sweep configurations
 parameter_sweeps:
