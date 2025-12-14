@@ -173,32 +173,41 @@ class BFFSymbiosis(BaseSimulation):
             }
             self.programs.append(program)
     
-    def _execute_program(self, program: Dict) -> Tuple[List[int], bool]:
+    def _execute_program(self, program: Dict, return_tape: bool = False) -> Tuple[List[int], bool, Optional[List[int]]]:
         """Execute a program and return output
         
         For Brainfuck (BFF), the program modifies itself during execution.
         The modified tape is returned as the new program state.
+        
+        Args:
+            program: Program dictionary with 'code' key
+            return_tape: If True, return modified tape (for primordial soup mode)
+        
+        Returns:
+            (output, success, modified_tape)
+            modified_tape is None unless return_tape=True and language='brainfuck'
         """
         try:
+            modified_tape = None
             if self.language == 'brainfuck':
                 # BFF: program modifies itself, no separate output
-                output, steps, success = self.interpreter.execute(
+                output, steps, success, modified_tape = self.interpreter.execute(
                     program['code'],
-                    max_steps=8192  # 2^13 as in paper
+                    max_steps=8192,  # 2^13 as in paper
+                    return_tape=return_tape
                 )
-                # In BFF, the tape IS the program - execution modifies it
-                # We need to return the modified tape, but interpreter doesn't expose it
-                # For now, return empty output (BFF has no I/O streams)
             elif self.language == 'forth':
-                output, steps, success = self.interpreter.execute(
+                result = self.interpreter.execute(
                     program['code'],
                     max_steps=1000
                 )
+                output, steps, success = result
             elif self.language == 'subleq':
-                output, steps, success = self.interpreter.execute(
+                result = self.interpreter.execute(
                     program['code'],
                     max_steps=1000
                 )
+                output, steps, success = result
             elif self.language in ['z80', '8080']:
                 if isinstance(program['code'], str):
                     code_bytes = bytes([ord(c) for c in program['code']])
@@ -206,20 +215,24 @@ class BFFSymbiosis(BaseSimulation):
                     code_bytes = bytes([b % 256 for b in program['code']])
                 else:
                     code_bytes = program['code']
-                output, steps, success = self.interpreter.execute(
+                result = self.interpreter.execute(
                     code_bytes,
                     max_steps=1000
                 )
+                output, steps, success = result
             else:
-                return ([], False)
+                return ([], False, None)
             
-            return (output, success)
+            return (output, success, modified_tape)
         except:
-            return ([], False)
+            return ([], False, None)
     
     def _calculate_fitness(self, program: Dict) -> float:
-        """Calculate fitness based on program behavior"""
-        output, success = self._execute_program(program)
+        """Calculate fitness based on program behavior
+        
+        Note: Not used in primordial soup mode (no fitness function in original paper)
+        """
+        output, success, _ = self._execute_program(program, return_tape=False)
         
         if not success:
             return 0.0
@@ -238,9 +251,12 @@ class BFFSymbiosis(BaseSimulation):
         return fitness
     
     def _check_symbiosis(self, prog1: Dict, prog2: Dict) -> bool:
-        """Check if two programs can form symbiotic relationship"""
-        output1, success1 = self._execute_program(prog1)
-        output2, success2 = self._execute_program(prog2)
+        """Check if two programs can form symbiotic relationship
+        
+        Note: Not used in primordial soup mode
+        """
+        output1, success1, _ = self._execute_program(prog1, return_tape=False)
+        output2, success2, _ = self._execute_program(prog2, return_tape=False)
         
         if not (success1 and success2):
             return False
@@ -255,13 +271,127 @@ class BFFSymbiosis(BaseSimulation):
         
         return False
     
+    def _primordial_soup_interaction(self, prog1: Dict, prog2: Dict) -> Tuple[Optional[str], Optional[str]]:
+        """Primordial soup interaction: combine programs, execute, split
+        
+        According to the original BFF paper:
+        1. Random ordered pairs (A, B) selected
+        2. Programs concatenated: AB or BA (random order)
+        3. Combined program executed (self-modifies)
+        4. Result split back into two 64-byte programs
+        
+        Args:
+            prog1: First program
+            prog2: Second program
+        
+        Returns:
+            (new_code1, new_code2) - Modified programs after interaction
+            Returns (None, None) if interaction fails
+        """
+        if self.language != 'brainfuck':
+            # Primordial soup mode currently only supported for Brainfuck
+            return (None, None)
+        
+        # Get program codes as strings
+        code1 = prog1['code'] if isinstance(prog1['code'], str) else str(prog1['code'])
+        code2 = prog2['code'] if isinstance(prog2['code'], str) else str(prog2['code'])
+        
+        # Random order: AB or BA
+        if random.random() < 0.5:
+            combined_code = code1 + code2
+        else:
+            combined_code = code2 + code1
+        
+        # Execute combined program (it modifies itself)
+        temp_program = {'code': combined_code}
+        output, success, modified_tape = self._execute_program(temp_program, return_tape=True)
+        
+        if not success or modified_tape is None:
+            return (None, None)
+        
+        # Convert modified tape back to string (first program_length*2 bytes)
+        # The tape contains the modified program
+        tape_str = ''.join([chr(b % 256) for b in modified_tape[:self.program_length * 2]])
+        
+        # Split back into two 64-byte programs
+        if len(tape_str) >= self.program_length * 2:
+            new_code1 = tape_str[:self.program_length]
+            new_code2 = tape_str[self.program_length:self.program_length * 2]
+        elif len(tape_str) >= self.program_length:
+            # If only one program's worth, split evenly
+            mid = len(tape_str) // 2
+            new_code1 = tape_str[:mid].ljust(self.program_length, '\x00')
+            new_code2 = tape_str[mid:].ljust(self.program_length, '\x00')
+        else:
+            # Too short - pad with zeros
+            new_code1 = (tape_str + '\x00' * self.program_length)[:self.program_length]
+            new_code2 = '\x00' * self.program_length
+        
+        return (new_code1, new_code2)
+    
     def step(self):
         """Perform one step of BFF simulation"""
+        if self.primordial_soup_mode:
+            self._step_primordial_soup()
+        else:
+            self._step_symbiosis()
+    
+    def _step_primordial_soup(self):
+        """Primordial soup mode: programs combine, execute, and split
+        
+        According to the original BFF paper:
+        - Random ordered pairs (A, B) selected
+        - Programs concatenated: AB or BA
+        - Combined program executed (self-modifies)
+        - Result split back into two 64-byte programs
+        - No fitness function - programs just interact
+        """
+        alive_programs = [p for p in self.programs if p['alive']]
+        
+        if len(alive_programs) < 2:
+            # Need at least 2 programs for interaction
+            return
+        
+        # Number of interactions per step (can be tuned)
+        num_interactions = max(1, len(alive_programs) // 10)
+        
+        for _ in range(num_interactions):
+            if len(alive_programs) < 2:
+                break
+            
+            # Random pair selection
+            pair = random.sample(alive_programs, 2)
+            prog1, prog2 = pair[0], pair[1]
+            
+            # Primordial soup interaction: combine, execute, split
+            new_code1, new_code2 = self._primordial_soup_interaction(prog1, prog2)
+            
+            if new_code1 is not None and new_code2 is not None:
+                # Update programs with modified code
+                prog1['code'] = new_code1
+                prog2['code'] = new_code2
+                prog1['age'] += 1
+                prog2['age'] += 1
+        
+        # Optional background mutations (as mentioned in paper)
+        if self.enable_mutations:
+            for program in alive_programs:
+                if random.random() < self.mutation_rate * len(str(program['code'])):
+                    self._mutate_program(program)
+        
+        # Check for self-replication (autocatalytic reactions)
+        # S (replicator) + F (food) → 2·S
+        # This happens naturally when a program copies itself during interaction
+        # We detect this by checking if programs have replicated patterns
+        self._detect_self_replicators()
+    
+    def _step_symbiosis(self):
+        """Symbiosis mode: fitness-based evolution (original implementation)"""
         for program in self.programs:
             if not program['alive']:
                 continue
             
-            output, success = self._execute_program(program)
+            output, success, _ = self._execute_program(program, return_tape=False)
             program['output_history'].append(output)
             program['fitness'] = self._calculate_fitness(program)
             
@@ -308,6 +438,21 @@ class BFFSymbiosis(BaseSimulation):
             for program in self.programs:
                 if random.random() < self.mutation_rate * len(str(program['code'])):
                     self._mutate_program(program)
+    
+    def _detect_self_replicators(self):
+        """Detect self-replicating programs (autocatalytic reactions)
+        
+        In primordial soup mode, self-replicators emerge when:
+        S (self-replicator) + F (food/other program) → 2·S
+        
+        This is detected by checking if programs have replicated themselves
+        during interactions. For now, this is a placeholder for future
+        self-replicator detection logic.
+        """
+        # TODO: Implement self-replicator detection
+        # Check for patterns where a program has copied itself
+        # This would indicate autocatalytic reactions
+        pass
     
     def apply_mutations(self):
         """Apply mutations: additional mutations beyond those in step()"""

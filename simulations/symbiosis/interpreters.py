@@ -1,6 +1,6 @@
 """Interpreters for various languages in the BFF model"""
 
-from typing import List, Tuple, Optional, Dict, Any
+from typing import List, Tuple, Optional, Dict, Any, Union
 import random
 
 
@@ -23,7 +23,7 @@ class BrainfuckInterpreter:
         # BFF instruction set: < > { } - + . , [ ]
         self.instruction_set = ['<', '>', '{', '}', '-', '+', '.', ',', '[', ']']
     
-    def execute(self, code: str, max_steps: int = 8192) -> Tuple[List[int], int, bool]:
+    def execute(self, code: str, max_steps: int = 8192, return_tape: bool = False) -> Tuple[List[int], int, bool, Optional[List[int]]]:
         """
         Execute extended Brainfuck (BFF) code
         
@@ -46,10 +46,12 @@ class BrainfuckInterpreter:
         Args:
             code: Program code (will be written to tape)
             max_steps: Maximum execution steps (default: 2^13 = 8192 as in paper)
+            return_tape: If True, return modified tape (for primordial soup mode)
         
         Returns:
-            (output, steps_executed, success)
+            (output, steps_executed, success, modified_tape)
             Note: output is empty list (no I/O streams in BFF)
+            modified_tape is None unless return_tape=True
         """
         # Initialize tape to zero, then write code bytes
         tape = [0] * self.memory_size
@@ -138,7 +140,8 @@ class BrainfuckInterpreter:
         
         # In BFF, there's no output stream - programs modify the tape
         # Return empty output list (as per paper specification)
-        return ([], steps, success and steps < max_steps)
+        modified_tape = tape if return_tape else None
+        return ([], steps, success and steps < max_steps, modified_tape)
 
 
 class ForthInterpreter:

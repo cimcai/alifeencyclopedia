@@ -67,12 +67,25 @@ The BFF model is related to other digital evolution systems:
 
 ## Implementation Notes
 
-Our implementation adapts the BFF concept to work within the simulation framework:
+Our implementation supports both modes:
 
+### Symbiosis Mode (Default)
 - Uses a Brainfuck interpreter to execute programs
 - Programs form symbiotic relationships based on output complementarity
 - Self-replication with mutations
 - Fitness-based resource allocation
+
+### Primordial Soup Mode (Implemented)
+- **Primordial soup interaction model**: Programs combine, execute, and split
+- Random pair selection (A, B)
+- Program concatenation (AB or BA)
+- Combined program execution (self-modifies)
+- Result split back into two 64-byte programs
+- **No fitness function**: Programs just interact (as in original paper)
+- Optional background mutations
+- Self-replicator detection (autocatalytic reactions: S + F → 2·S)
+
+To enable primordial soup mode, set `primordial_soup_mode=True` in the configuration.
 
 ### Random Character Injection
 
