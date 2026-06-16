@@ -1,0 +1,55 @@
+# Manual paper-scale BFF run on a GitHub-hosted Ubuntu VM (~3h for 100k steps).
+# Trigger: Actions tab -> "BFF Paper Scale Run" -> Run workflow
+name: BFF Paper Scale Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      programs:
+        description: Population size
+        required: true
+        default: "131072"
+      steps:
+        description: Soup steps
+        required: true
+        default: "100000"
+      seed:
+        description: RNG seed
+        required: true
+        default: "42"
+
+jobs:
+  bff-paper-scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run vectorized primordial soup
+        run: |
+          python -u run_bff_vectorized.py \
+            --programs "${{ inputs.programs }}" \
+            --steps "${{ inputs.steps }}" \
+            --seed "${{ inputs.seed }}" \
+            --metrics \
+            --output data/processed/bff_vectorized/paper_scale_ci.json \
+            2>&1 | tee data/processed/bff_vectorized/paper_scale_ci.log
+
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bff-paper-scale-${{ inputs.programs }}-${{ inputs.steps }}-seed${{ inputs.seed }}
+          path: |
+            data/processed/bff_vectorized/paper_scale_ci.json
+            data/processed/bff_vectorized/paper_scale_ci.log
+          retention-days: 30

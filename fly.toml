@@ -1,0 +1,13 @@
+# Fly.io batch worker for vectorized BFF primordial-soup runs.
+# Deploy:  ./scripts/fly/deploy_and_run.sh
+# Logs:    fly logs -a alife-bff-paper
+# Results: fly ssh console -a alife-bff-paper -C "cat data/processed/bff_vectorized/paper_scale_fly.json"
+
+app = "alife-bff-paper"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PYTHONUNBUFFERED = "1"
