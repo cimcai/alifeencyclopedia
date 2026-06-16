@@ -1,0 +1,21 @@
+{
+    "num_programs": 131072,
+    "steps": 100000,
+    "elapsed_sec": 69583.596173524,
+    "steps_per_sec": 1.4371203200050935,
+    "seed": 51,
+    "numba": true,
+    "final_high_order_entropy": -3.350285049805552e-05,
+    "high_order_entropy_reliable": true,
+    "replicators": {
+        "replicators_detected": false,
+        "replicator_first_step": null,
+        "max_multiplicity": 28,
+        "max_duplicate_fraction": 0.00281524658203125,
+        "final_duplicate_fraction": 0.00209808349609375,
+        "final_unique_fraction": 0.9986343383789062,
+        "replicator_threshold": 0.01,
+        "replicator_check_interval": 1000
+    },
+    "metrics_summary": {}
+}

@@ -1,0 +1,11 @@
+{
+  "num_programs": 4096,
+  "steps": 50,
+  "elapsed_sec": 0.25891774997580796,
+  "steps_per_sec": 193.11151902359634,
+  "seed": 7,
+  "numba": true,
+  "final_high_order_entropy": -0.07586578920995901,
+  "high_order_entropy_reliable": true,
+  "metrics_summary": {}
+}

@@ -1,0 +1,12 @@
+{
+  "num_programs": 131072,
+  "steps": 100000,
+  "elapsed_sec": 48273.3,
+  "steps_per_sec": 2.07,
+  "seed": 43,
+  "numba": true,
+  "final_high_order_entropy": -0.0,
+  "high_order_entropy_reliable": true,
+  "metrics_summary": {},
+  "_source": "reconstructed from Fly logs (run JSON lost to ephemeral rootfs); --metrics was off so these scalars are the complete result"
+}

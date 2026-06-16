@@ -159,9 +159,20 @@ data/parameter_spaces/*
 *.html
 !docs/**/*.png
 !docs/**/*.jpg
+!docs/mutation_entropy_comparison.pdf
 
 # Temporary files
 *.tmp
 *.bak
 *.swp
+
+# --- Exceptions: result artifacts referenced by the papers (must come last) ---
+# Vectorized BFF sweep + paper-scale seed results (data behind Tables/Figures)
+!data/processed/bff_vectorized/
+!data/processed/bff_vectorized/*
+data/processed/bff_vectorized/*.log
+# Snapshot montage embedded in the paper (only this one, not all 148 snapshots)
+!data/processed/snapshots/
+data/processed/snapshots/*
+!data/processed/snapshots/montage_systems.png
 

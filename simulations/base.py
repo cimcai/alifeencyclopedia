@@ -43,7 +43,12 @@ class BaseSimulation(ABC):
             'entropy': {
                 'shannon_entropy': [],
                 'state_space_volume': [],
-                'high_order_entropy': []
+                'high_order_entropy': [],
+                # Per-step flag: whether the high-order entropy sample came from
+                # an input large enough for the compression-based estimate to be
+                # trustworthy (see EntropyMetrics.MIN_RELIABLE_BYTES). Lets us
+                # avoid reporting compression artifacts as genuine zero structure.
+                'high_order_entropy_reliable': []
             }
         }
         
@@ -118,87 +123,124 @@ class BaseSimulation(ABC):
         self.metrics['computational']['cpu_time'].append(sum(self.metrics['computational']['step_times']))
         self.metrics['computational']['memory_usage'].append(memory_used)
         
-        # Entropy metrics
+        # Entropy metrics. Each sub-metric is collected independently so a
+        # failure in one (e.g. a state-space overflow) cannot silently drop the
+        # others -- the original coupled try/except is what caused high-order
+        # entropy to be dropped (and reported as a spurious zero) for grid-based
+        # simulations.
         try:
-            entropy = self.get_state_entropy()
-            self.metrics['entropy']['shannon_entropy'].append(entropy)
-            
-            # State space volume (log of possible states)
-            state_space_vol = self._estimate_state_space_volume()
-            self.metrics['entropy']['state_space_volume'].append(state_space_vol)
-            
-            # High-order entropy
-            high_order = self.get_high_order_entropy()
+            self.metrics['entropy']['shannon_entropy'].append(self.get_state_entropy())
+        except Exception:
+            pass
+
+        try:
+            self.metrics['entropy']['state_space_volume'].append(
+                self._estimate_state_space_volume())
+        except Exception:
+            pass
+
+        try:
+            high_order, hoe_reliable = self.get_high_order_entropy(return_reliability=True)
             self.metrics['entropy']['high_order_entropy'].append(high_order)
-        except Exception as e:
-            # If entropy calculation fails, skip
+            self.metrics['entropy']['high_order_entropy_reliable'].append(hoe_reliable)
+        except Exception:
             pass
     
     def _estimate_state_space_volume(self) -> float:
-        """Estimate log of state space volume"""
+        """Estimate log of state space volume.
+
+        Uses the identity log(u**n) = n * log(u). Computing ``u ** n`` directly
+        overflowed float64 for even modest grids (e.g. 2**2500), which raised an
+        exception that the entropy-collection block swallowed -- silently
+        dropping the high-order entropy sample and producing spurious zeros.
+        """
         state = self.get_state()
         if isinstance(state, np.ndarray):
-            # Rough estimate: log of number of possible configurations
+            # Rough estimate: log of number of possible configurations.
             unique_states = len(np.unique(state))
             if unique_states > 0:
-                return np.log(unique_states ** state.size)
+                return float(state.size * np.log(unique_states))
         return 0.0
     
     def _state_to_array(self, state: Any) -> np.ndarray:
-        """Convert simulation state to numpy array for entropy calculations
-        
-        Handles various state formats:
-        - numpy arrays: return as-is
-        - dictionaries: flatten values
-        - strings: convert to byte array
-        - lists: convert to array
+        """Convert simulation state to a flat numeric array for entropy metrics.
+
+        Recursively flattens arbitrary nested states (dicts, lists/tuples, numpy
+        arrays, strings, bytes, numbers) into a single 1-D array. The previous
+        implementation only handled one level of dict nesting and force-cast to
+        ``uint8``; for the VM-based simulations (Tierra, Avida, BFF, Stringmol)
+        ``get_state()`` returns dicts whose values are lists of creature dicts,
+        which raised a ``TypeError`` -- the exception was swallowed and
+        high-order entropy silently defaulted to zero. That bug, not a true
+        absence of structure, is a major cause of the "zero high-order entropy"
+        result.
+
+        Values are kept as floats here; canonicalization to a consistent symbol
+        alphabet happens downstream in ``to_symbol_stream``.
         """
+        values: List[float] = []
+
+        def _flatten(obj: Any) -> None:
+            if obj is None:
+                return
+            if isinstance(obj, np.ndarray):
+                values.extend(obj.ravel().astype(np.float64).tolist())
+            elif isinstance(obj, (bytes, bytearray)):
+                values.extend(float(b) for b in obj)
+            elif isinstance(obj, str):
+                values.extend(float(ord(c)) for c in obj)
+            elif isinstance(obj, dict):
+                for v in obj.values():
+                    _flatten(v)
+            elif isinstance(obj, (list, tuple, set)):
+                for v in obj:
+                    _flatten(v)
+            elif isinstance(obj, (bool, int, float, np.integer, np.floating)):
+                values.append(float(obj))
+            # Anything else (custom objects, etc.) is ignored.
+
         if isinstance(state, np.ndarray):
-            return state.flatten()
-        elif isinstance(state, dict):
-            # Flatten dictionary values
-            values = []
-            for v in state.values():
-                if isinstance(v, np.ndarray):
-                    values.extend(v.flatten())
-                elif isinstance(v, (list, tuple)):
-                    values.extend(v)
-                elif isinstance(v, (int, float)):
-                    values.append(v)
-                elif isinstance(v, str):
-                    values.extend([ord(c) for c in v])
-            return np.array(values, dtype=np.uint8)
-        elif isinstance(state, str):
-            return np.array([ord(c) for c in state], dtype=np.uint8)
-        elif isinstance(state, (list, tuple)):
-            return np.array(state, dtype=np.uint8)
-        elif isinstance(state, bytes):
-            return np.array(list(state), dtype=np.uint8)
-        else:
-            # Try to convert to array
+            return state.ravel()
+
+        _flatten(state)
+
+        if not values:
+            # Last-resort fallback: encode the repr as bytes so we never crash.
             try:
-                return np.array(state, dtype=np.uint8).flatten()
-            except:
-                # Fallback: convert to string then bytes
-                return np.array([ord(c) for c in str(state)], dtype=np.uint8)
+                return np.array([ord(c) for c in str(state)], dtype=np.float64)
+            except Exception:
+                return np.empty(0, dtype=np.float64)
+
+        return np.array(values, dtype=np.float64)
     
-    def get_high_order_entropy(self) -> float:
+    def get_high_order_entropy(self, return_reliability: bool = False):
         """Calculate high-order entropy of current state
-        
+
         High-order entropy = Shannon entropy - normalized Kolmogorov complexity
         Captures information from relations between tokens, factoring out i.i.d. sampling.
+
+        Args:
+            return_reliability: if True, return ``(value, reliable)`` where
+                ``reliable`` is False when the state is too small for the
+                compression-based estimate to be trustworthy (in which case a
+                near-zero value may be a measurement artifact rather than a true
+                absence of high-order structure).
         """
         try:
             state = self.get_state()
             state_array = self._state_to_array(state)
-            
+
             if state_array.size == 0:
-                return 0.0
-            
-            return self.entropy_calculator.high_order_entropy(state_array)
-        except Exception as e:
-            # If calculation fails, return 0
-            return 0.0
+                return (0.0, False) if return_reliability else 0.0
+
+            detail = self.entropy_calculator.high_order_entropy_detailed(state_array)
+            value = max(-8.0, detail['high_order_entropy'])
+            if return_reliability:
+                return value, detail['reliable']
+            return value
+        except Exception:
+            # If calculation fails, return 0 (flagged unreliable).
+            return (0.0, False) if return_reliability else 0.0
     
     def get_metrics_summary(self) -> Dict[str, Any]:
         """Get summary of collected metrics"""
@@ -215,7 +257,24 @@ class BaseSimulation(ABC):
             'avg_high_order_entropy': np.mean(entropy['high_order_entropy']) if entropy['high_order_entropy'] else 0.0,
             'final_high_order_entropy': entropy['high_order_entropy'][-1] if entropy['high_order_entropy'] else 0.0
         }
-        
+
+        # Reliability-aware high-order entropy: average only over samples whose
+        # input was large enough for the compression-based estimate to be
+        # trustworthy, and report what fraction of samples qualified. A low
+        # fraction means any "zero high-order entropy" headline is dominated by
+        # measurement artifacts rather than genuine absence of structure.
+        hoe = entropy['high_order_entropy']
+        reliable_flags = entropy.get('high_order_entropy_reliable', [])
+        if hoe and reliable_flags and len(reliable_flags) == len(hoe):
+            reliable_vals = [v for v, ok in zip(hoe, reliable_flags) if ok]
+            summary['high_order_entropy_reliable_fraction'] = float(np.mean(reliable_flags))
+            summary['avg_high_order_entropy_reliable'] = (
+                float(np.mean(reliable_vals)) if reliable_vals else float('nan')
+            )
+        else:
+            summary['high_order_entropy_reliable_fraction'] = 0.0
+            summary['avg_high_order_entropy_reliable'] = float('nan')
+
         return summary
     
     def reset_metrics(self):
@@ -229,7 +288,8 @@ class BaseSimulation(ABC):
             'entropy': {
                 'shannon_entropy': [],
                 'state_space_volume': [],
-                'high_order_entropy': []
+                'high_order_entropy': [],
+                'high_order_entropy_reliable': []
             }
         }
         self.step_count = 0
