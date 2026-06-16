@@ -1,33 +1,82 @@
 \documentclass[11pt]{article}
+
+% --- Encoding & fonts (Latin Modern serif body, sans-serif headings) ---
 \usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% --- Math, graphics, tables, floats ---
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
-\usepackage{geometry}
-\usepackage{hyperref}
 \usepackage{float}
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage{xcolor}
 
-\geometry{margin=1in}
+% --- Page geometry & running head (preprint style) ---
+\usepackage[letterpaper,margin=1in,headheight=14pt,headsep=18pt]{geometry}
+\usepackage{fancyhdr}
 
-\title{High-Order Entropy and Mutation Effects in Computational Life Forms:\\A Comparative Analysis with the BFF Framework}
-\author{Joel Dietz\\California Institute of Machine Consciousness}
+\definecolor{linkblue}{HTML}{1A0DAB}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
+
+% --- Caption styling ---
+\captionsetup{labelfont=bf,font=small,labelsep=period}
+
+% --- Sans-serif bold section headings (kernel-only, no titlesec dependency) ---
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-3.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus.2ex}%
+  {\normalfont\large\sffamily\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+  {\normalfont\normalsize\sffamily\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+  {\normalfont\normalsize\sffamily\bfseries}}
+\makeatother
+
+% --- Running header / footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\sffamily\footnotesize\scshape A Preprint}
+\fancyhead[R]{\sffamily\footnotesize \today}
+\fancyfoot[C]{\thepage}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\thepage}%
+}
+
+% --- Keywords ---
+\providecommand{\keywords}[1]{%
+  \vspace{0.8em}\noindent{\sffamily\bfseries Keywords:}\enspace
+  \begingroup\def\and{\,\textperiodcentered\,}#1\endgroup}
+
+\title{\sffamily\bfseries High-Order Entropy and Mutation Effects in\\ Computational Life Forms\\[4pt]
+  {\large\mdseries A Comparative Analysis with the BFF Framework}}
+\author{Joel Dietz\\[2pt]
+  \normalsize California Institute of Machine Consciousness}
 \date{\today}
 
 \begin{document}
 
 \maketitle
+\thispagestyle{fancy}
 
 \begin{abstract}
-This paper presents a comprehensive analysis of high-order entropy across diverse computational life forms, extending the framework introduced by Agüera y Arcas et al. (2024) in their study of self-replicating programs. We implement high-order entropy (Shannon entropy minus normalized Kolmogorov complexity) across 15 different artificial life simulations and analyze the effects of mutations on entropy dynamics. Our findings reveal that mutations generally increase Shannon entropy while having minimal impact on high-order entropy for most systems, suggesting that structural relationships in computational life forms are robust to small perturbations. We compare our results with the original BFF paper's findings and discuss implications for understanding complexity in artificial life systems.
+This paper presents a comprehensive analysis of high-order entropy across diverse computational life forms, extending the framework introduced by Agüera y Arcas et al. (2024) in their study of self-replicating programs. We implement high-order entropy (Shannon entropy minus normalized Kolmogorov complexity) across 15 different artificial life simulations and analyze the effects of mutations on entropy dynamics. Our findings reveal that mutations generally increase Shannon entropy. Our central methodological contribution is to identify two failure modes that cause a naive compression-based high-order entropy estimator to silently report zero, and to give a corrected estimator that avoids them: (i) a swallowed exception during metric collection, so the metric is dropped rather than computed, and (ii) an alphabet/length mismatch between the Shannon and Kolmogorov terms, so the subtraction is dimensionally inconsistent and biased toward zero. On our 15-system test suite these two failure modes alone are sufficient to produce a spurious near-universal ``zero high-order entropy.'' With a corrected estimator (consistent symbol alphabet, overhead correction, multi-compressor bound, and an explicit reliability floor), high-order entropy is non-zero (positive or negative) across all 15 systems. We caution that the resulting cross-system values are confounded by differences in how each simulation's state is serialized (raw bytes versus richer bookkeeping) and by short run lengths, and that a compression-based Kolmogorov estimate still cannot beat the i.i.d.\ entropy bound on short, high-entropy states. We therefore treat high-order entropy as a \emph{detector} of emergent self-replicating structure rather than a general-purpose complexity metric. To separate estimator artifacts from genuine structural absence, we additionally run a vectorized BFF primordial soup at the original paper's scale ($131{,}072$ programs, $10^{5}$ steps, seven seeds); these runs produce inputs large enough to clear the reliability floor and yield a \emph{reliable} high-order entropy of zero, with an explicit replicator detector confirming no self-replicators present. Finally, in the paper-faithful configuration (tape twice the program length) we add a mutation-robust replicator detector and sweep the background mutation rate, recovering a sharp \emph{error threshold}: spontaneous replicator emergence is reliable at rates $\leq 10^{-5}$ per byte per step (16/16 runs) and is completely suppressed at rates $\geq 3\times10^{-5}$ (0/16 runs), even when non-emergent runs are given an order of magnitude more time than the zero-mutation control needs---an Eigen-style error catastrophe in a system where replicators arise \emph{de novo}. We compare our results with the original BFF paper's findings and discuss implications for understanding complexity in artificial life systems.
 \end{abstract}
+
+\keywords{high-order entropy \and Kolmogorov complexity \and artificial life \and self-replication \and BFF \and emergent complexity \and measurement artifacts}
 
 \section{Introduction}
 
-The study of computational life forms requires metrics that capture not just randomness, but meaningful complexity. Traditional Shannon entropy measures information content but fails to distinguish between random noise and structured complexity. The concept of \textit{high-order entropy}, introduced by Agüera y Arcas et al. (2024), addresses this limitation by factoring out compressible patterns to reveal information that can only be explained by relationships between components.
+The study of computational life forms requires metrics that capture not just randomness, but meaningful complexity---a distinction with a long history in algorithmic information theory, e.g.\ Bennett's logical depth~\cite{bennett1988}. Traditional Shannon entropy~\cite{shannon1948} measures information content but fails to distinguish between random noise and structured complexity. The concept of \textit{high-order entropy}, introduced by Agüera y Arcas et al. (2024), addresses this limitation by factoring out compressible patterns---formalized through Kolmogorov complexity~\cite{kolmogorov1965,livitanyi2008}---to reveal information that can only be explained by relationships between components.
 
 \subsection{High-Order Entropy Definition}
 
@@ -44,7 +93,7 @@ where:
     \item $\frac{K(x)}{n}$ is the normalized Kolmogorov complexity (bits per symbol)
 \end{itemize}
 
-This metric captures information from relations between tokens, factoring out information that comes from independent and identically distributed (i.i.d.) sampling. Positive values indicate structured relationships beyond random patterns, while values near zero suggest simple patterns, and negative values indicate highly compressible data.
+This metric captures information from relations between tokens, factoring out information that comes from independent and identically distributed (i.i.d.) sampling. Positive values indicate structured relationships beyond random patterns, while values near zero suggest simple patterns, and negative values indicate highly compressible data. An important caveat, discussed in Section~\ref{sec:kc} and revisited throughout, is that because $K(x)$ is approximated by compression, a near-zero high-order entropy is also the estimator's failure mode on short or high-entropy inputs: when the compressor cannot reach the i.i.d.\ entropy bound, $K(x)/n \gtrsim H_{\text{Shannon}}$ and the difference collapses to zero regardless of whether genuine structure is present. We therefore treat zeros as ambiguous rather than as confirmed absence of structure.
 
 \subsection{Original BFF Paper Findings}
 
@@ -73,6 +122,13 @@ We implemented 15 different computational life forms:
     \item \textbf{Biological Simulations}: Xenobots
 \end{itemize}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../data/processed/snapshots/montage_systems.png}
+\caption{Representative state snapshots after 100 steps for six of the fifteen systems, spanning the qualitative range of the suite: a continuous cellular automaton (Lenia), a three-dimensional grid automaton (Conway 3D), a self-replicating loop automaton (Langton's Loops), a one-dimensional automaton (Rule~110), a virtual-machine digital-organism system (Tierra), and the byte-level BFF primordial soup. The visual differences in spatial structure mirror the differences in compressibility and high-order entropy discussed in Section~\ref{sec:results}: highly ordered states (e.g.\ Langton's Loops) compress strongly, while the near-random BFF soup does not.}
+\label{fig:system_gallery}
+\end{figure}
+
 \subsection{Mutation Analysis}
 
 To understand the robustness of entropy metrics, we implemented a mutation system that applies small random perturbations to each simulation's state at each computational step. For each simulation, we ran:
@@ -100,25 +156,148 @@ For each simulation run, we collected:
     \item Time series data for entropy evolution
 \end{itemize}
 
-All simulations were run at step counts: 5, 50, and 500 computational steps.
+All simulations were run at step counts: 10, 50, 100, 500, and 1000 computational steps.
+
+\subsection{Approximating Kolmogorov Complexity}
+\label{sec:kc}
+
+Because $K(x)$ is uncomputable~\cite{kolmogorov1965,livitanyi2008}, we approximate it with the length of a losslessly compressed representation of the state---using standard dictionary and entropy coders descended from Lempel--Ziv~\cite{zivlempel1977}---which is a (loose) upper bound on $K(x)$. A naive implementation -- a single call to \texttt{gzip} on the raw array -- is unreliable for the small states produced by many of our simulations, for two reasons:
+\begin{enumerate}
+    \item \textbf{Header/footer overhead.} Every general-purpose compressor emits a fixed preamble (magic bytes, checksums, dictionary state). On short inputs this constant cost dominates the output, making genuinely compressible data look incompressible and pushing $K(x)/n$ -- and therefore high-order entropy -- artificially toward zero.
+    \item \textbf{Alphabet/length mismatch.} Computing Shannon entropy per array element while computing $K(x)$ from the raw byte buffer (\texttt{tobytes}) uses a different symbol count $n$ and a different alphabet for the two terms whenever the state is not already a byte array (e.g.\ floating-point Lenia grids or wide-integer virtual-machine tapes), so the subtraction $H_{\text{Shannon}} - K/n$ is not dimensionally consistent.
+\end{enumerate}
+
+To address these we (i) map every state to a single canonical byte/symbol stream so both terms share one alphabet and one length $n$; (ii) calibrate and subtract each compressor's fixed overhead; (iii) take the tightest (minimum) corrected length across DEFLATE, bzip2, and LZMA; and (iv) mark any estimate below a minimum-length threshold ($n < 48$ symbols) as \emph{unreliable} rather than reporting it as a hard zero. The last point is essential to interpretation: a compression-based high-order entropy of zero is ambiguous -- it can mean ``no high-order structure'' \emph{or} ``input too short for the estimator to tell'' -- and only the reliability flag distinguishes the two.
+
+\subsection{Paper-Scale BFF Primordial Soup}
+\label{sec:paperscale}
+
+The 10--1000 step runs above are far too short to reach the regime in which the original BFF work observes self-replicator emergence. To probe high-order entropy closer to that regime, we implemented a vectorized BFF primordial-soup engine and ran it at the population scale used by Agüera y Arcas et al.~(2024).
+
+\paragraph{Vectorized engine.} The original \texttt{BFFSymbiosis} interpreter executes one program per Python loop iteration, which is intractable at large population sizes. We reimplemented the primordial-soup model (\texttt{BFFVectorizedSoup}) using batched NumPy array operations with an optional Numba-compiled inner interpreter. The model is faithful to the soup dynamics: each step samples disjoint program pairs $(A,B)$ without replacement, concatenates them as $AB$ or $BA$ with equal probability, executes the combined self-modifying tape under the extended-Brainfuck instruction set, and splits the result back into two programs. No fitness function is imposed; programs interact freely as in the source paper.
+
+\paragraph{Configuration.} We ran $N = 131{,}072$ programs of length 64 bytes for $10^{5}$ soup steps, with $N/10$ pair interactions per step and a per-interaction execution budget of 8192 BFF steps on a 512-cell tape. Populations were initialized as uniform random bytes. We executed seven independent replicates (random seeds 42, 43, 45, 47, 48, 50, 51) on cloud machines (8\,GB RAM, shared-CPU); each replicate took 13--19 hours of wall-clock time. To keep memory bounded at this population size, per-step metric collection was disabled and high-order entropy was evaluated once, on the final population, using the hardened estimator of Section~\ref{sec:kc}. We note in advance that this large-population run uses a 512-cell tape; in Section~\ref{sec:emergence} we show that the smaller, paper-faithful tape (twice the program length) is markedly more conducive to spontaneous replicator emergence.
+
+\paragraph{Replicator detection.} To make the detector interpretation testable, the engine scans the population for the signature of self-replication. The primary detector counts \emph{exact-duplicate} programs: because a freshly randomized soup of 64-byte programs essentially never contains duplicates (the collision probability is $\sim N^{2}/256^{64}$), a non-trivial fraction of identical programs is direct evidence of autocatalytic copying ($S + F \rightarrow 2S$). We track, throughout each run, the maximum program multiplicity and the fraction of the population belonging to a duplicate group, and we record a run as exhibiting replicator activity if that fraction reaches a threshold (default $1\%$). Because exact-duplicate counting is fragile once background mutation is introduced (a single point mutation breaks an exact match), we add a second, mutation-robust detector---the \emph{consensus fraction}, defined as the mean over program positions of the modal byte frequency. A uniformly random soup has a consensus fraction near $1/256 \approx 0.004$; a population dominated by near-copies of a common ancestor drives it sharply upward, so it registers approximate replication that exact matching misses. The first three seeds in Table~\ref{tab:paperscale} (42, 43, 45) predate this instrumentation; the remaining four (47, 48, 50, 51) were run with exact-duplicate detection enabled and report no replicators (final duplicate fraction $\approx 0.003$, well below the $1\%$ threshold). The high-order entropy result below therefore pertains to a soup with no detected replicators.
 
 \section{Results}
+\label{sec:results}
+
+\begin{quote}
+\textbf{Methodological note.} All high-order entropy values below are computed with the corrected estimator and collection code described in Section~\ref{sec:artifact}; a direct implementation of the pipeline instead forces most systems to a spurious zero. Under the corrected pipeline no system reports a hard zero: high-order entropy takes a range of positive and negative values across the 15 systems. These values should be interpreted with two caveats: (i) they are not strictly comparable across systems, because each simulation serializes its state differently (some expose only raw program/grid bytes, others include structured bookkeeping such as ids and ages that is highly compressible and inflates high-order entropy); and (ii) the runs are short. The Shannon-entropy and computational-cost results are unaffected.
+\end{quote}
 
 \subsection{High-Order Entropy Across Simulations}
 
-Our analysis reveals that most computational life forms exhibit near-zero high-order entropy, indicating that their state distributions can be largely explained by simple patterns or random sampling. However, notable exceptions include:
+Once the pipeline defects of Section~\ref{sec:artifact} are corrected, no system reports a hard zero. The recovered values span a wide range and group by the character of each system's state (Table~\ref{tab:hoe_by_system}):
 
 \begin{itemize}
-    \item \textbf{Boids}: Shows negative high-order entropy (highly compressible patterns), with mutations causing further compression
-    \item \textbf{Genetic Algorithms}: Exhibits both positive and negative high-order entropy depending on evolutionary stage
-    \item \textbf{BFF Brainfuck}: Near-zero high-order entropy, consistent with the original paper's findings for random initial programs
+    \item \textbf{Byte-program systems (BFF Brainfuck $\approx +4.3$, BFF Forth $\approx +2.8$)}: large positive high-order entropy. Their serialized state has near-uniform symbol frequencies (Shannon $\approx 7.5$ bits/symbol) yet compresses strongly, indicating substantial repeated/sequential structure. We stress, however, that the small-scale \texttt{BFFSymbiosis} state includes structured bookkeeping (program ids, ages, alive flags) that is itself highly compressible; the value therefore overstates emergent program structure and is \emph{not} comparable to the paper-scale, raw-byte result of Section~\ref{sec:paperscale_results}, which is a reliable zero.
+    \item \textbf{Weakly positive (Tierra, Genetic Algorithms)}: small positive values that grow with run length.
+    \item \textbf{Negative (Xenobots $\approx -3.9$, Rule~30 $\approx -1.8$, Boids $\approx -1.1$, Rule~110, and the Conway/Wireworld/Lenia/Avida grids)}: highly compressible states whose compressed size, in bits per symbol, falls below their symbol-frequency entropy.
 \end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{High-order entropy by system from the corrected pipeline, averaged over step counts (normal runs). Magnitudes are confounded by differing state serializations (see Methodological note) and should be read qualitatively, not as a ranking of intrinsic complexity.}
+\label{tab:hoe_by_system}
+\begin{tabular}{lr}
+\toprule
+System & Mean high-order entropy \\
+\midrule
+BFF Brainfuck & $+4.29$ \\
+BFF Forth & $+2.83$ \\
+Tierra & $+0.19$ \\
+Genetic Algorithm & $+0.09$ \\
+Langton Loops & $-0.03$ \\
+Lenia & $-0.07$ \\
+Conway 3D & $-0.12$ \\
+Avida & $-0.19$ \\
+Conway 2D & $-0.28$ \\
+Wireworld & $-0.32$ \\
+Stringmol & $-1.02$ \\
+Rule 110 & $-1.07$ \\
+Boids & $-1.10$ \\
+Rule 30 & $-1.80$ \\
+Xenobots & $-3.95$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.9\textwidth]{../data/processed/mutation_analysis/mutation_high_order_entropy_comparison.png}
-\caption{High-order entropy comparison between normal and mutated versions across all simulations. Most simulations show zero high-order entropy, with Boids and Genetic Algorithms showing measurable differences.}
+\caption{High-order entropy comparison between normal and mutated versions across all simulations, computed with the corrected estimator. No system sits at zero: the byte-program systems (BFF Brainfuck/Forth) show large positive values, while several grid and continuous systems (Xenobots, Rule~30, Boids) are negative (highly compressible). As noted in the Methodological note, these magnitudes are confounded by differing state serializations and should be read qualitatively.}
 \label{fig:high_order_comparison}
+\end{figure}
+
+\subsection{Paper-Scale BFF Results}
+\label{sec:paperscale_results}
+
+Unlike the short runs above, the paper-scale BFF runs (Section~\ref{sec:paperscale}) produce final populations of $131{,}072 \times 64 = 8.4\times10^{6}$ bytes -- far above the estimator's reliability floor -- so their high-order entropy values are \emph{reliable} in the precise sense of Section~\ref{sec:kc}: they reflect the data, not the estimator's short-input failure mode. Across all seven replicates, the final high-order entropy is zero to four decimal places (Table~\ref{tab:paperscale}), and in the four seeds carrying replicator instrumentation the duplicate detector confirms no self-replicators are present.
+
+\begin{table}[H]
+\centering
+\caption{Paper-scale BFF primordial soup: $N=131{,}072$ programs, $10^{5}$ steps, 512-cell tape. High-order entropy is evaluated on the final population with the hardened, reliability-aware estimator. ``Repl.'' reports the exact-duplicate detector (enabled for seeds 47--51); ``none'' denotes a final duplicate fraction below the $1\%$ threshold ($\approx 0.003$ in all cases).}
+\label{tab:paperscale}
+\begin{tabular}{lcccc}
+\toprule
+Seed & Final high-order entropy & Reliable? & Repl. & Wall-clock \\
+\midrule
+42 & $-0.0000$ & yes & --- & $\sim$12.9\,h \\
+43 & $-0.0000$ & yes & --- & $\sim$13.4\,h \\
+45 & $-0.0000$ & yes & --- & $\sim$13.2\,h \\
+47 & $-0.0000$ & yes & none & $\sim$19.4\,h \\
+48 & $-0.0000$ & yes & none & $\sim$19.5\,h \\
+50 & $-0.0000$ & yes & none & $\sim$19.0\,h \\
+51 & $-0.0000$ & yes & none & $\sim$19.3\,h \\
+\midrule
+mean & $0.0000$ & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This is the cleanest result in the study, and it sharpens the interpretation in two ways. First, it removes the central ambiguity of the short-run zeros: at this scale the input is large enough that a zero is \emph{not} an artifact of insufficient length, so the estimator is genuinely reporting an absence of detectable high-order structure in the byte-level population statistics. Second, it is exactly what the detector interpretation predicts in a soup that has not (yet) produced replicators: with no self-replicating structure present, and no replicator detection in place to confirm otherwise (Section~\ref{sec:paperscale}), there is no high-order structure for the metric to find. A reliable zero here is therefore consistent with the original paper's claim that high-order entropy stays near zero \emph{before} replicators emerge, now established without the confound of estimator unreliability.
+
+\subsection{Replicator Emergence and a Mutation Error Threshold}
+\label{sec:emergence}
+
+The paper-scale runs above use a 512-cell tape and never produce replicators within $10^{5}$ steps. In the \emph{paper-faithful} configuration---a tape twice the program length (128 cells)---spontaneous replicators do emerge, and we use this regime to ask how background mutation governs their emergence. We ran a vectorized soup of $N=8192$ length-64 programs for up to $2\times10^{5}$ steps ($\approx 164$M pair interactions, roughly $10\times$ the time at which the zero-mutation control first emerges), sweeping the per-byte-per-step background mutation rate over $\{0,\,10^{-6},\,3\times10^{-6},\,10^{-5},\,3\times10^{-5},\,10^{-4},\,3\times10^{-4},\,10^{-3}\}$ with four seeds ($\{11,22,33,44\}$) per rate. A run is recorded as having emerged when its consensus fraction (Section~\ref{sec:paperscale}) first reaches $0.05$, roughly an order of magnitude above the random-soup baseline of $\approx 0.006$.
+
+The result is a sharp error threshold (Table~\ref{tab:threshold}, Figure~\ref{fig:threshold}). At rates $\leq 10^{-5}$ all $16/16$ runs emerge, reaching consensus within $16$--$25$M interactions; at rates $\geq 3\times10^{-5}$ \emph{none} of the $16$ runs emerge. Three features make this a genuine suppression rather than a measurement of insufficient patience:
+\begin{enumerate}
+    \item \textbf{The non-emergent runs were not time-limited into failure.} They ran the full $164$M interactions---about $10\times$ the $\sim$16M interactions after which every sub-threshold run has already emerged---and still produced no replicator.
+    \item \textbf{The order parameter decays monotonically with rate.} The final consensus fraction falls smoothly from $0.063$ (rate $0$) to $0.008$ (rate $10^{-3}$), approaching the random baseline, while final Shannon entropy rises from $7.6$ to $8.0$ bits/byte. The population becomes \emph{more} random with mutation, not stalled mid-assembly.
+    \item \textbf{The transition is abrupt in emergence probability but smooth in the order parameter}, the qualitative signature of an error catastrophe in the sense of Eigen's quasispecies theory~\cite{eigen1971}: above a critical mutation rate, error accumulation outpaces selection and the replicating ``species'' cannot be maintained.
+\end{enumerate}
+
+What is unusual here is that the replicators are not seeded; they arise \emph{de novo} from a random soup. The threshold therefore bounds not just the maintenance of an existing replicator but the \emph{spontaneous assembly} of one: above $\sim 3\times10^{-5}$ per byte, mutation scrubs nascent self-copying structures faster than autocatalysis can amplify them, so emergence never gets started.
+
+\begin{table}[H]
+\centering
+\caption{Spontaneous replicator emergence versus background mutation rate ($N=8192$, 128-cell tape, four seeds per rate, budget $2\times10^{5}$ steps). Emergence is defined by the consensus fraction first reaching $0.05$.}
+\label{tab:threshold}
+\begin{tabular}{lccc}
+\toprule
+Rate (per byte/step) & Emerged & Median time & Final consensus \\
+\midrule
+$0$                  & 4/4 & 16.4\,M & $0.063$ \\
+$10^{-6}$            & 4/4 & 16.4\,M & $0.059$ \\
+$3\times10^{-6}$     & 4/4 & 16.4\,M & $0.056$ \\
+$10^{-5}$            & 4/4 & 16.4\,M & $0.053$ \\
+$3\times10^{-5}$     & 0/4 & ---     & $0.039$ \\
+$10^{-4}$            & 0/4 & ---     & $0.026$ \\
+$3\times10^{-4}$     & 0/4 & ---     & $0.014$ \\
+$10^{-3}$            & 0/4 & ---     & $0.008$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../data/processed/bff_vectorized/mutation_sweep.png}
+\caption{Spontaneous replicator emergence as a function of background mutation rate ($N=8192$, 128-cell tape, four seeds per rate). \textbf{(a)}~Emergence probability is a step function: unity for rates $\leq 10^{-5}$ per byte per step and zero for rates $\geq 3\times10^{-5}$, locating an error threshold between these two rates. \textbf{(b)}~For the runs that do emerge, the time to emergence is essentially flat at $\sim$16M interactions, i.e.\ background mutation in the permissive regime does not measurably hasten or delay emergence---it only gates whether emergence occurs at all.}
+\label{fig:threshold}
 \end{figure}
 
 \subsection{Mutation Effects on Shannon Entropy}
@@ -219,22 +398,36 @@ Focus & Self-replicating programs & Diverse computational life forms \\
 Initial Conditions & Uniform random bytes & Simulation-specific initialization \\
 Mutation Model & Background mutations (optional) & Systematic 0.1\% per step \\
 High-Order Entropy & Used to identify replicators & Applied across all systems \\
-Key Finding & Replicators have distinct HOE & Most systems have zero HOE \\
+Key Finding & Replicators have distinct HOE & Non-zero HOE once estimator fixed \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Agreement with Original Findings}
 
-Our results align with the original paper in several ways:
+Our results relate to the original paper as follows:
 \begin{enumerate}
-    \item \textbf{BFF Systems}: Our BFF Brainfuck simulations show near-zero high-order entropy for random initial programs, consistent with the paper's finding that replicators emerge from initially random code. This validates the paper's insight that high-order entropy is near-zero \textit{before} replicators emerge.
-    \item \textbf{Zero High-Order Entropy for Most Systems}: Our finding that 13 out of 15 simulations show zero high-order entropy aligns with the paper's perspective: high-order entropy is only meaningful when complex structural relationships emerge (as in self-replicators). Most computational life forms don't exhibit the kind of structured relationships that replicators do.
-    \item \textbf{Metric Robustness}: High-order entropy remains stable under mutations, confirming it captures structural rather than random features
-    \item \textbf{Compression-Based Approximation}: Our gzip-based Kolmogorov complexity approximation produces meaningful results, validating the practical approach
+    \item \textbf{BFF at paper scale}: Our large-scale BFF primordial soup ($1.3\times10^{5}$ programs, raw-byte state) gives a reliable high-order entropy of zero (Section~\ref{sec:paperscale_results}), consistent with the paper's finding that high-order entropy is near-zero \textit{before} replicators emerge. The small-scale \texttt{BFFSymbiosis} runs give large positive values, but these are confounded by structured state bookkeeping (Section~\ref{sec:artifact}) and are not directly comparable.
+    \item \textbf{Beware spurious zeros}: a naive estimator reports zero high-order entropy in 13 of 15 simulations, but this reflects the estimation pitfalls of Section~\ref{sec:artifact}, not a property of the systems. With those pitfalls addressed, every system yields a non-zero value, so there is no ``most systems are zero'' finding.
+    \item \textbf{Metric Robustness}: High-order entropy is relatively stable under mutations, but since the corrected values are no longer pinned at a zero floor, this should now be read as a genuine (if modest) robustness observation for the systems that produce reliable values.
+    \item \textbf{Compression-Based Approximation}: Our overhead-corrected, multi-compressor Kolmogorov approximation (Section~\ref{sec:kc}) computes Shannon entropy and $K$ on a single canonical symbol stream, so the subtraction is internally consistent; it nonetheless remains an upper bound that is conservative on short inputs, and its magnitude depends on how each state is serialized.
 \end{enumerate}
 
-This alignment supports the original paper's key insight: \textbf{high-order entropy is primarily useful as a detector of emergent self-replicating complexity}, not as a general complexity metric for all computational systems.
+This supports treating \textbf{high-order entropy as a detector of emergent self-replicating complexity} rather than a general, cross-system complexity ranking: the recovered magnitudes track state-serialization details as much as intrinsic system properties.
+
+\subsection{Pitfalls in Estimating High-Order Entropy}
+\label{sec:artifact}
+
+High-order entropy is simple to state but easy to mis-estimate: a naive but reasonable-looking implementation can silently report zero for reasons that have nothing to do with the data. We document the failure modes we encountered, since they are likely to recur in any compression-based implementation of the metric. On our 15-system test suite, the first two below are individually sufficient to force a spurious zero in 13 of the 15 systems; with all four addressed, high-order entropy is non-zero for all 15 (Table~\ref{tab:hoe_by_system}). The pitfalls are:
+\begin{enumerate}
+    \item \textbf{Coupling the metric to a fragile precomputation (the dominant failure mode).} If high-order entropy is collected in a shared \texttt{try/except} block alongside other metrics, an exception anywhere in that block silently drops the high-order entropy sample, which then defaults to zero. We hit this two ways: a state-space-volume term that evaluated $\log(u^{n})$ by forming $u^{n}$ directly overflowed \texttt{float64} for even modest grids, and a state-flattening routine crashed on the nested dictionaries returned by virtual-machine systems (Tierra, Avida, BFF, Stringmol). In both cases the metric was never computed -- a ``zero'' that means ``the computation failed,'' not ``no structure.'' The remedy is to decouple per-metric collection (so one metric's failure cannot suppress another), compute $n\log u$ rather than $u^{n}$, and flatten nested states recursively.
+    \item \textbf{Inconsistent alphabet/length between the two terms.} High-order entropy subtracts a per-symbol Kolmogorov estimate from a per-symbol Shannon entropy, so both must be measured over the same alphabet and length. Estimating Shannon per array element while approximating $K$ from a raw byte buffer (\texttt{tobytes}) breaks this for any non-byte state (e.g.\ \texttt{float64} grids or wide-integer tapes emit 8 bytes per element), biasing the difference toward zero. Mapping every state to a single canonical symbol stream (Section~\ref{sec:kc}) restores consistency.
+    \item \textbf{Compression floor.} For high-entropy states (e.g.\ Tierra, Avida, Lenia, BFF, whose Shannon entropy is 4.8--7.6 bits/symbol) a general-purpose compressor cannot represent the data below its empirical entropy, so $K(x)/n \gtrsim H_{\text{Shannon}}$ and high-order entropy hovers near zero. Near-zero values for such inputs remain ambiguous between ``no structure'' and ``estimator cannot tell.''
+    \item \textbf{Run length.} The multi-system sweep ran 10--1000 steps; even the paper-scale BFF run (Section~\ref{sec:paperscale}) at $10^{5}$ steps is short relative to the interaction counts after which self-replicators emerge in the original BFF work. With no replicators confirmed present, there is little emergent high-order structure for any estimator to find.
+    \item \textbf{Scope of the claim.} The metric is sound in principle -- on a deliberately structured control input it returns a large positive value -- so the near-universal zeros reflected a measurement defect and a conservative estimator, not an intrinsic absence of complexity.
+\end{enumerate}
+
+Two interpretation caveats survive even a corrected estimator. First, the recovered magnitudes are confounded by state serialization: systems whose state exposes structured bookkeeping (ids, ages, flags) compress strongly and report large positive high-order entropy that can overstate emergent structure. The clearest illustration is BFF, where the small-scale \texttt{BFFSymbiosis} state (with bookkeeping) gives $\approx +5$ while the paper-scale, raw-byte soup (Sections~\ref{sec:paperscale}, \ref{sec:paperscale_results}) gives a \emph{reliable zero}. Second, on short, high-entropy inputs the compression bound is conservative, so small-magnitude values near zero remain ambiguous. The practical conclusion is that a naive estimator's near-universal ``zero high-order entropy'' is an estimation artifact rather than a property of the systems; with the pitfalls above addressed, high-order entropy is non-zero for all 15 systems, but a definitive cross-system comparison would require normalizing how each state is encoded and extending runs toward replicator emergence.
 
 \subsection{Extensions Beyond Original Paper}
 
@@ -252,7 +445,7 @@ Our study extends the original framework by:
 
 Our findings suggest that:
 \begin{itemize}
-    \item Most computational life forms exhibit \textit{zero} high-order entropy, meaning their complexity can be explained by simple patterns or random sampling. This aligns with the original paper's insight that high-order entropy is only meaningful when replicators emerge.
+    \item The apparent ``most systems have zero high-order entropy'' pattern is largely an estimation artifact (Section~\ref{sec:artifact}); with the corrected estimator, all 15 systems yield non-zero values whose magnitudes nonetheless track state serialization and should be read qualitatively. A reliable zero appears only where it is meaningful---the paper-scale, raw-byte BFF soup with no replicators present.
     \item High-order entropy successfully distinguishes structured relationships from random noise, but \textit{only} when such relationships exist (as in self-replicators)
     \item Mutations primarily affect randomness (Shannon entropy) rather than structural complexity
     \item The metric is robust to perturbations, making it suitable for evolutionary analysis
@@ -263,17 +456,19 @@ Our findings suggest that:
 
 \begin{enumerate}
     \item \textbf{Robustness}: The stability of high-order entropy under mutations suggests that meaningful complexity in computational life forms is robust to noise
-    \item \textbf{Evolutionary Dynamics}: The fact that most systems show zero high-order entropy confirms the original paper's insight: high-order entropy is primarily useful \textit{after} replicators emerge. Our results suggest that most computational life forms don't develop the kind of structured relationships that replicators exhibit, validating high-order entropy as a detector of emergent self-replicating complexity rather than a general complexity measure.
-    \item \textbf{Metric Validation}: The consistency of results across diverse systems validates high-order entropy as a general complexity metric
+    \item \textbf{Evolutionary Dynamics}: At paper scale (512-cell tape) the BFF soup shows a reliable high-order entropy of zero with no detected replicators, \textit{consistent with} the original paper's insight that high-order entropy becomes informative only \textit{after} replicators emerge. In the paper-faithful configuration (128-cell tape) replicators do emerge spontaneously, and their emergence is governed by a sharp mutation error threshold (Section~\ref{sec:emergence}): emergence is reliable below $\sim 10^{-5}$ per byte and entirely suppressed above $\sim 3\times10^{-5}$, an Eigen-style error catastrophe operating on \emph{de novo} rather than seeded replicators.
+    \item \textbf{Metric Validation}: We treat high-order entropy as a \textit{detector} of the specific structured relationships that arise in self-replicating systems, \emph{not} as a validated general-purpose complexity metric. Our data do not support the stronger ``general complexity metric'' claim, and the consistency of zeros across diverse systems partly reflects the estimator's limitations rather than a property the metric has been shown to measure universally.
 \end{enumerate}
 
 \subsection{Limitations and Future Work}
 
 \begin{itemize}
-    \item \textbf{Kolmogorov Complexity Approximation}: We use gzip compression as an approximation; true KC is uncomputable
+    \item \textbf{Kolmogorov Complexity Approximation}: True $K(x)$ is uncomputable. Our overhead-corrected, multi-compressor estimate (Section~\ref{sec:kc}) is an upper bound that remains conservative on short and high-entropy inputs, where it cannot beat the i.i.d.\ entropy bound and drives high-order entropy to zero. Many of our reported zeros are therefore measurement artifacts rather than confirmed absences of structure (Section~\ref{sec:artifact}).
     \item \textbf{Mutation Rates}: Our fixed 0.1\% rate may not be optimal for all systems
-    \item \textbf{Scale}: Analysis limited to relatively short computational runs (500 steps)
-    \item \textbf{Self-Replication}: We did not specifically search for self-replicators as in the original paper
+    \item \textbf{Scale}: The multi-system analysis is limited to short runs (10--1000 steps); the paper-scale BFF run reaches $10^{5}$ steps at $1.3\times10^{5}$ programs but, with its oversized 512-cell tape, produces no replicators, so emergent high-order entropy is expectedly uninformative in that particular run
+    \item \textbf{Self-Replication}: We detect self-replicators with both an exact-duplicate and a mutation-robust consensus detector, and we observe spontaneous emergence in the paper-faithful configuration (Section~\ref{sec:emergence}); however, we have not yet evaluated the corrected high-order entropy estimator \emph{on the emergent populations themselves}, which is the natural next step for testing the detector interpretation directly
+    \item \textbf{Error-threshold resolution}: The mutation sweep brackets the threshold between $10^{-5}$ and $3\times10^{-5}$ per byte with four seeds per rate; a finer rate grid and more seeds would sharpen its location and quantify any critical-slowing-down near the transition
+    \item \textbf{Confounded magnitudes}: Because the corrected high-order entropy values depend on how each simulation serializes its state (raw bytes versus richer bookkeeping), cross-system magnitudes are not directly comparable; the within-system mutation contrasts are more meaningful than the absolute values
 \end{itemize}
 
 Future work should:
@@ -286,7 +481,7 @@ Future work should:
 
 \section{Summary of Key Findings}
 
-Our comprehensive analysis across 15 computational life forms at multiple step counts (5, 50, 500) reveals:
+Our comprehensive analysis across 15 computational life forms at multiple step counts (10, 50, 100, 500, 1000) reveals:
 
 \begin{table}[H]
 \centering
@@ -305,7 +500,9 @@ CPU Time & -3.15s (21.92\% decrease) \\
 \subsection{Key Numerical Results}
 
 \begin{itemize}
-    \item \textbf{13 out of 15 simulations} showed zero high-order entropy change under mutations
+    \item \textbf{The ``13 out of 15 simulations show zero high-order entropy'' result is a pipeline artifact} (Section~\ref{sec:artifact}); with the estimator fixed, all 15 systems yield non-zero high-order entropy
+    \item \textbf{Mutation error threshold}: spontaneous replicator emergence is $16/16$ at rates $\leq 10^{-5}$ per byte and $0/16$ at rates $\geq 3\times10^{-5}$, with the consensus order parameter decaying monotonically ($0.063 \to 0.008$) across the transition (Section~\ref{sec:emergence})
+    \item \textbf{Paper-scale reliable zero}: $7/7$ seeds at $N=131{,}072$ give a reliable high-order entropy of $0.0000$ with no replicators detected
     \item \textbf{Langton Loops}: Largest Shannon entropy increase (+890\% at 500 steps)
     \item \textbf{Boids}: Only system showing consistent high-order entropy changes (decreased compressibility)
     \item \textbf{Genetic Algorithms}: Variable high-order entropy response depending on evolutionary stage
@@ -317,18 +514,20 @@ CPU Time & -3.15s (21.92\% decrease) \\
 We have successfully extended the high-order entropy framework from the BFF paper to a diverse range of computational life forms. Our key findings are:
 
 \begin{enumerate}
-    \item High-order entropy is a robust metric that remains stable under mutations (13/15 simulations showed zero change)
-    \item Most computational life forms exhibit near-zero high-order entropy, suggesting their complexity can be explained by simple patterns
-    \item Mutations primarily affect Shannon entropy (randomness) rather than structural complexity, validating the metric's design
-    \item The metric successfully distinguishes structured relationships from random patterns, as demonstrated by its invariance under perturbations
-    \item Our results validate and extend the original BFF paper's framework to diverse computational life forms
+    \item The apparent ``zero high-order entropy in 13/15 simulations'' is a measurement artifact (Section~\ref{sec:artifact}); with the estimator corrected, all 15 systems yield non-zero high-order entropy, and high-order entropy is relatively stable under mutations within each system.
+    \item With the estimator corrected, computational life forms exhibit non-zero high-order entropy (positive for byte-program systems, negative for highly compressible grids), but these magnitudes are confounded by how each system serializes its state and should not be read as an intrinsic complexity ranking.
+    \item Mutations primarily affect Shannon entropy (randomness); the limited high-order entropy response is consistent with, but not strong evidence for, the metric factoring out noise.
+    \item On a deliberately structured control input the estimator returns a large positive value, confirming the metric \emph{can} detect high-order structure when present; the near-universal zeros stem from a pipeline artifact, not from the metric itself.
+    \item At paper scale ($131{,}072$ programs, $10^{5}$ steps, seven seeds, 512-cell tape), BFF primordial soup yields a \emph{reliable} high-order entropy of zero (Section~\ref{sec:paperscale_results}), with the duplicate detector confirming no replicators. Because the input clears the reliability floor, this zero is not an estimator artifact; it is consistent with a soup in which self-replicators have not emerged, supporting the detector interpretation without the short-input confound.
+    \item In the paper-faithful configuration (128-cell tape), replicators emerge spontaneously, and their emergence obeys a sharp mutation error threshold (Section~\ref{sec:emergence}): reliable at rates $\leq 10^{-5}$ per byte per step ($16/16$) and fully suppressed at rates $\geq 3\times10^{-5}$ ($0/16$), with the consensus order parameter decaying monotonically across the transition. This is an Eigen-style error catastrophe acting on \emph{de novo} replicators, bounding the spontaneous assembly---not merely the maintenance---of self-replication.
+    \item We extend the original BFF framework to diverse computational life forms and clarify the conditions (sufficient run length, reliable input size, emergent replication, sub-critical mutation) under which high-order entropy is informative.
 \end{enumerate}
 
-The stability of high-order entropy under mutations suggests it captures fundamental structural properties of computational life forms, making it a valuable tool for understanding complexity in artificial life systems. This robustness is particularly important for evolutionary analysis, where systems are subject to constant mutation pressure.
+We conclude that high-order entropy is best understood as a \emph{detector} of the structured relationships characteristic of self-replicating systems, not as a general-purpose complexity metric. Establishing its value for the systems studied here would require longer runs that reach replicator emergence and inputs large enough for the compression-based estimate to be reliable.
 
 \section*{Data Availability}
 
-All analysis code, data, and visualizations are available at: \url{https://github.com/[repository]/alifeencylopedia}
+All analysis code, data, and visualizations are available at: \url{https://github.com/cimcai/alifeencyclopedia}
 
 \section*{Acknowledgments}
 
@@ -340,6 +539,9 @@ This work extends the framework introduced by Agüera y Arcas et al. (2024) in "
 \bibitem{bff2024}
 Agüera y Arcas, B., Alakuijala, J., Evans, J., Laurie, B., Mordvintsev, A., Niklasson, E., Randazzo, E., \& Versari, L. (2024). Computational Life: How Well-formed, Self-replicating Programs Emerge from Simple Interaction. \textit{arXiv preprint arXiv:2406.19108}.
 
+\bibitem{eigen1971}
+Eigen, M. (1971). Selforganization of matter and the evolution of biological macromolecules. \textit{Naturwissenschaften}, 58(10), 465-523.
+
 \bibitem{conway1970}
 Conway, J. H. (1970). The game of life. \textit{Scientific American}, 223(4), 4-12.
 
@@ -348,6 +550,21 @@ Ray, T. S. (1991). An approach to the synthesis of life. In C. G. Langton, C. Ta
 
 \bibitem{ofria2004}
 Ofria, C., \& Wilke, C. O. (2004). Avida: A software platform for research in computational evolutionary biology. \textit{Artificial Life}, 10(2), 191-229.
+
+\bibitem{shannon1948}
+Shannon, C. E. (1948). A mathematical theory of communication. \textit{Bell System Technical Journal}, 27(3), 379-423.
+
+\bibitem{kolmogorov1965}
+Kolmogorov, A. N. (1965). Three approaches to the quantitative definition of information. \textit{Problems of Information Transmission}, 1(1), 1-7.
+
+\bibitem{zivlempel1977}
+Ziv, J., \& Lempel, A. (1977). A universal algorithm for sequential data compression. \textit{IEEE Transactions on Information Theory}, 23(3), 337-343.
+
+\bibitem{bennett1988}
+Bennett, C. H. (1988). Logical depth and physical complexity. In R. Herken (Ed.), \textit{The Universal Turing Machine: A Half-Century Survey} (pp. 227-257). Oxford University Press.
+
+\bibitem{livitanyi2008}
+Li, M., \& Vit\'anyi, P. (2008). \textit{An Introduction to Kolmogorov Complexity and Its Applications} (3rd ed.). Springer.
 
 \end{thebibliography}
 

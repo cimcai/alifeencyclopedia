@@ -1,9 +1,100 @@
 """Entropy and information-theoretic measures"""
 
+import bz2
+import gzip
+import lzma
+import zlib
+import math
 import numpy as np
-from typing import Dict, Any, List, Optional, Union
+from functools import lru_cache
+from typing import Dict, Any, List, Optional, Union, Tuple
 from scipy.stats import entropy as scipy_entropy
 from sklearn.metrics import mutual_info_score
+
+
+# Compressors used to approximate Kolmogorov complexity. Each entry maps a name
+# to a callable that returns the compressed byte string. We take the *minimum*
+# compressed length across compressors as the tightest available upper bound on
+# K(x), since K is uncomputable and any compressor only ever over-estimates it.
+#
+# IMPORTANT: every general-purpose compressor emits a fixed header/footer
+# (magic bytes, checksums, dictionary preamble). On short inputs this constant
+# overhead dominates the output and makes genuinely compressible data look
+# incompressible, which artificially drives high-order entropy toward zero.
+# We therefore calibrate the per-compressor overhead on an empty input and
+# subtract it (see ``_compressor_overhead``). ``zlib`` (raw DEFLATE) is included
+# because it has the smallest header of the DEFLATE family.
+_COMPRESSORS = {
+    'zlib': lambda b: zlib.compress(b, 9),
+    'gzip': lambda b: gzip.compress(b, 9),
+    'bz2': lambda b: bz2.compress(b, 9),
+    'lzma': lambda b: lzma.compress(b, preset=9),
+}
+
+# Below this many bytes the calibrated overhead correction is the same order of
+# magnitude as the signal, so compression-based complexity (and therefore
+# high-order entropy) should be treated as unreliable rather than reported as a
+# hard zero.
+MIN_RELIABLE_BYTES = 48
+
+
+@lru_cache(maxsize=None)
+def _compressor_overhead(name: str) -> int:
+    """Fixed header/footer cost (in bytes) a compressor adds to any output.
+
+    Calibrated by compressing an empty input. Subtracting this isolates the
+    portion of the compressed size that actually encodes the data, which is the
+    quantity that approximates Kolmogorov complexity.
+    """
+    return len(_COMPRESSORS[name](b''))
+
+
+def to_symbol_stream(data: np.ndarray) -> np.ndarray:
+    """Map an arbitrary state array onto a single, consistent byte/symbol stream.
+
+    High-order entropy is ``H_Shannon(x) - K(x)/n``. For that subtraction to be
+    meaningful, the Shannon term and the Kolmogorov (compression) term must be
+    measured over the *same* alphabet and the *same* number of symbols ``n``.
+
+    The previous implementation computed Shannon entropy per array element while
+    approximating ``K`` from ``data.tobytes()``. For any non-``uint8`` dtype
+    (e.g. a ``float64`` Lenia grid or an ``int64`` Avida tape) ``tobytes`` emits
+    8 bytes per element, so the two terms used different ``n`` and different
+    alphabets -- an apples-to-oranges subtraction that biases high-order entropy.
+
+    This helper produces one canonical 1-D ``uint8`` stream:
+
+    * already-``uint8`` data is used as-is (the BFF/byte-program case, matching
+      the original paper's byte-level analysis);
+    * other integer data with <= 256 distinct values is dense-rank coded so the
+      symbol distribution (and hence Shannon entropy) is preserved exactly;
+    * continuous or high-cardinality data is quantised into 256 bins.
+    """
+    flat = np.asarray(data).ravel()
+    if flat.size == 0:
+        return np.empty(0, dtype=np.uint8)
+
+    if flat.dtype == np.uint8:
+        return flat
+
+    is_integer_like = np.issubdtype(flat.dtype, np.integer) or np.all(
+        flat == np.floor(flat)
+    )
+
+    if is_integer_like:
+        uniques = np.unique(flat)
+        if uniques.size <= 256:
+            # Dense-rank code: preserves the exact symbol distribution.
+            codes = np.searchsorted(uniques, flat)
+            return codes.astype(np.uint8)
+
+    # Continuous or high-cardinality: quantise to 256 levels.
+    fmin = float(np.min(flat))
+    fmax = float(np.max(flat))
+    if fmax == fmin:
+        return np.zeros(flat.size, dtype=np.uint8)
+    scaled = (flat.astype(np.float64) - fmin) / (fmax - fmin)
+    return np.clip(np.round(scaled * 255.0), 0, 255).astype(np.uint8)
 
 
 class EntropyMetrics:
@@ -101,41 +192,60 @@ class EntropyMetrics:
         
         return h_x - mi_xy
     
-    def kolmogorov_complexity_approximation(self, data: np.ndarray) -> float:
+    def kolmogorov_complexity_approximation(self, data: np.ndarray,
+                                            compressor: str = 'best') -> float:
         """
-        Approximate Kolmogorov complexity using compression
-        
+        Approximate Kolmogorov complexity using overhead-corrected compression.
+
+        K(x) is uncomputable, so we use the compressed length as an upper bound.
+        Two corrections are applied relative to a naive ``len(gzip.compress(x))``:
+
+        1. **Overhead subtraction.** Every compressor adds a fixed header/footer.
+           We subtract that calibrated constant (``_compressor_overhead``) so the
+           returned value reflects only the bytes that encode the data. Without
+           this, short-but-structured inputs look incompressible and high-order
+           entropy is artificially floored near zero.
+        2. **Best-of-many compressors.** We take the minimum corrected length
+           across DEFLATE/bzip2/LZMA, since the tightest upper bound is the best
+           available estimate of K(x).
+
+        The result is clamped to ``[0, original_size]``: complexity can never be
+        negative, nor exceed storing the raw data verbatim.
+
         Args:
             data: Input data
-        
+            compressor: 'best' (min across all) or a specific key in _COMPRESSORS
+
         Returns:
-            Approximate complexity (compressed size in bytes)
+            Approximate complexity (overhead-corrected compressed size in bytes)
         """
-        # Simple approximation: use gzip compression ratio
-        import gzip
-        
-        data_bytes = data.tobytes()
+        # Use the canonical symbol stream so complexity is measured on the same
+        # alphabet/length as Shannon entropy (see ``to_symbol_stream``).
+        data_bytes = to_symbol_stream(data).tobytes()
         original_size = len(data_bytes)
-        
+
         if original_size == 0:
             return 0.0
-        
-        compressed = gzip.compress(data_bytes)
-        compressed_size = len(compressed)
-        
-        # For small arrays, compression overhead can dominate
-        # Use minimum of compressed size and original size as approximation
-        # This accounts for cases where data is not compressible or overhead dominates
-        # Also, for very small arrays (< 20 bytes), use original size as lower bound
-        if original_size < 20:
-            # For very small data, compression overhead makes it unreliable
-            # Use original size as approximation (data is likely incompressible)
-            complexity = original_size
+
+        if compressor == 'best':
+            names = list(_COMPRESSORS.keys())
+        elif compressor in _COMPRESSORS:
+            names = [compressor]
         else:
-            complexity = min(compressed_size, original_size)
-        
-        return complexity
-    
+            raise ValueError(f"Unknown compressor '{compressor}'. "
+                             f"Choose 'best' or one of {list(_COMPRESSORS)}.")
+
+        corrected_sizes = []
+        for name in names:
+            compressed_size = len(_COMPRESSORS[name](data_bytes))
+            corrected = compressed_size - _compressor_overhead(name)
+            corrected_sizes.append(corrected)
+
+        complexity = min(corrected_sizes)
+
+        # Bound to the physically meaningful range: 0 <= K_hat <= original_size.
+        return float(min(max(complexity, 0.0), original_size))
+
     def normalized_kolmogorov_complexity(self, data: np.ndarray) -> float:
         """
         Calculate normalized Kolmogorov complexity (KC / n)
@@ -146,54 +256,100 @@ class EntropyMetrics:
         Returns:
             Normalized complexity (complexity divided by length)
         """
-        n = data.size if isinstance(data, np.ndarray) else len(data)
+        stream = to_symbol_stream(data)
+        n = stream.size
         if n == 0:
             return 0.0
         
-        kc = self.kolmogorov_complexity_approximation(data)
+        kc = self.kolmogorov_complexity_approximation(stream)
         return kc / n
-    
-    def high_order_entropy(self, data: np.ndarray, base: int = 2) -> float:
+
+    def high_order_entropy_detailed(self, data: np.ndarray,
+                                    base: int = 2) -> Dict[str, Any]:
+        """Compute high-order entropy together with its components and a
+        reliability flag.
+
+        High-order entropy is ``H_Shannon(x) - K(x)/n`` and captures information
+        that can only be explained by relations between tokens, factoring out
+        the part attributable to i.i.d. sampling. (Definition from "Computational
+        Life: How Well-formed, Self-replicating Programs Emerge from Simple
+        Interaction", arXiv:2406.19108.)
+
+        Crucial caveat surfaced by this method: ``K`` is approximated by
+        compression, and on short inputs the compressor cannot even reach the
+        i.i.d. entropy bound, so ``K/n`` can meet or exceed ``H_Shannon`` and the
+        difference collapses to ~0 *regardless of whether real structure exists*.
+        A hard zero is therefore ambiguous -- it can mean "no high-order
+        structure" or "input too short to tell". We expose ``reliable`` so callers
+        can distinguish the two instead of reporting a misleading zero.
+
+        Returns a dict with keys: ``high_order_entropy``, ``shannon_entropy``,
+        ``normalized_kc_bits``, ``n_symbols``, ``reliable``.
+        """
+        stream = to_symbol_stream(data)
+        n = int(stream.size)
+
+        if n == 0:
+            return {
+                'high_order_entropy': float('nan'),
+                'shannon_entropy': 0.0,
+                'normalized_kc_bits': 0.0,
+                'n_symbols': 0,
+                'reliable': False,
+            }
+
+        # Shannon entropy and KC are both computed on the SAME canonical stream,
+        # so they share an alphabet and length ``n`` -- the subtraction below is
+        # now dimensionally consistent (both in bits per symbol).
+        shannon_h = self.shannon_entropy(stream, base=base)
+        kc_bytes = self.kolmogorov_complexity_approximation(stream)
+
+        bits_per_byte = 8.0 if base == 2 else 8.0 / math.log2(base)
+        normalized_kc_bits = (kc_bytes * bits_per_byte) / n
+
+        high_order = shannon_h - normalized_kc_bits
+        reliable = n >= MIN_RELIABLE_BYTES
+
+        return {
+            'high_order_entropy': float(high_order),
+            'shannon_entropy': float(shannon_h),
+            'normalized_kc_bits': float(normalized_kc_bits),
+            'n_symbols': n,
+            'reliable': bool(reliable),
+        }
+
+    def high_order_entropy(self, data: np.ndarray, base: int = 2,
+                           require_reliable: bool = False) -> float:
         """
         Calculate high-order entropy: H_shannon - KC_normalized
-        
+
         High-order entropy captures information that can only be explained by
         relations between different characters/tokens, factoring out information
         that comes from sampling i.i.d. variables.
-        
-        Definition from: "Computational Life: How Well-formed, Self-replicating 
+
+        Definition from: "Computational Life: How Well-formed, Self-replicating
         Programs Emerge from Simple Interaction" (arXiv:2406.19108)
-        
+
         Args:
             data: Input data (will be treated as sequence of tokens/bytes)
             base: Logarithm base (2 for bits)
-        
+            require_reliable: if True, inputs shorter than ``MIN_RELIABLE_BYTES``
+                return NaN rather than a compression-artifact value. This avoids
+                reporting a spurious near-zero for inputs too small for the
+                compression-based estimate to be trustworthy.
+
         Returns:
-            High-order entropy value
+            High-order entropy value (NaN if unreliable and ``require_reliable``)
         """
-        n = data.size if isinstance(data, np.ndarray) else len(data)
-        if n == 0:
-            return 0.0
-        
-        # Calculate Shannon entropy over individual tokens/bytes
-        shannon_h = self.shannon_entropy(data, base=base)
-        
-        # Calculate Kolmogorov complexity approximation
-        kc_bytes = self.kolmogorov_complexity_approximation(data)
-        
-        # Normalized KC in bits per symbol
-        # KC is in bytes, convert to bits: kc_bytes * 8, then normalize by n
-        normalized_kc_bits = (kc_bytes * 8) / n
-        
-        # High-order entropy = Shannon entropy - normalized Kolmogorov complexity (in bits)
-        # This measures the information that can only be explained by relations between tokens
-        high_order = shannon_h - normalized_kc_bits
-        
-        # High-order entropy can be negative if data is highly compressible (low KC)
-        # or if compression overhead dominates. For meaningful interpretation,
-        # we typically want positive values, but we'll return the raw value
-        # (clamped to reasonable range to avoid extreme negatives from compression artifacts)
-        return max(-8.0, high_order)  # Allow some negative values but clamp extreme ones
+        detail = self.high_order_entropy_detailed(data, base=base)
+
+        if require_reliable and not detail['reliable']:
+            return float('nan')
+
+        # Guard against pathological compression artifacts (e.g. a tiny input
+        # whose header dominates) without silently flooring genuine structure to
+        # zero: clamp only the extreme negative tail.
+        return max(-8.0, detail['high_order_entropy'])
     
     def information_flow(self, time_series: List[np.ndarray], 
                         window_size: int = 10) -> np.ndarray:

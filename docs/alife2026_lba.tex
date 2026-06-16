@@ -1,0 +1,188 @@
+% ALIFE 2026 Late-Breaking Abstract (2 pages max, excluding references).
+% Self-contained two-column draft. Before submitting, paste the body into the
+% official ALIFE 2026 Overleaf/LaTeX template (isal/alifeconf style).
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=0.85in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{xcolor}
+\definecolor{linkblue}{HTML}{1A0DAB}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
+
+\captionsetup{labelfont=bf,font=small,labelsep=period}
+\setlength{\parindent}{1em}
+\pagestyle{empty}
+
+\title{\vspace{-2.5em}\textbf{Spurious Zeros in High-Order Entropy:\\
+Estimation Pitfalls and a Reliable Zero in Paper-Scale BFF Soup}}
+\author{Joel Dietz\\[2pt]
+  \normalsize California Institute of Machine Consciousness\\
+  \normalsize \texttt{joel@cimc.ai}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+High-order entropy (HOE)---Shannon entropy minus a normalized Kolmogorov-complexity
+estimate---was introduced by Agüera y Arcas et al.\ (2024) as a detector of emergent
+self-replicating structure in a Brainfuck-derived (BFF) primordial soup. We report
+that a naive but reasonable compression-based estimator silently returns
+\emph{zero} for reasons unrelated to the data, and we identify two dominant failure
+modes that each suffice to manufacture a near-universal ``zero HOE'' across a
+15-system artificial-life suite. With a corrected, reliability-aware estimator, HOE
+is non-zero for all 15 systems. Separating estimator artifacts from genuine
+structural absence, a vectorized BFF soup run at the original paper's scale
+($1.3\times10^{5}$ programs, $10^{5}$ steps, seven seeds) yields a \emph{reliable}
+HOE of zero, consistent with a soup that has not yet produced detectable replicators.
+Finally, using a mutation-robust replicator detector we find a sharp
+\emph{error threshold}: spontaneous replicator emergence is reliable below
+$\sim\!10^{-5}$ mutations/byte/step and is fully suppressed above $\sim\!3\times10^{-5}$,
+even when runs are given $\sim\!10\times$ the time-to-emergence of the
+zero-mutation control---an Eigen-style error catastrophe in an open-ended
+self-replication system.
+\end{abstract}
+
+\section{Motivation}
+HOE is defined as
+$H_{\mathrm{HOE}}(x)=H_{\mathrm{Shannon}}(x)-K(x)/n$,
+where $K(x)$ is approximated by a lossless compressed length (a loose upper bound)
+and $n$ is the sequence length. Positive values indicate structure beyond i.i.d.\
+sampling; near-zero values are meant to indicate the absence of such structure. The
+metric is attractive precisely because it promises to separate ``structured
+complexity'' from ``randomness.'' We set out to reproduce its behavior across diverse
+artificial-life systems and at the scale of the original BFF experiments. In doing so
+we found that the \emph{estimator}, not the systems, drives most of the observed
+zeros---a cautionary result for anyone deploying compression-based HOE.
+
+\section{Two Pitfalls That Manufacture Zeros}
+On a 15-system suite (cellular automata, Lenia, Boids, Tierra, Avida, Stringmol,
+BFF, Xenobots, \dots), a direct implementation reports HOE\,$=0$ in 13 of 15 systems.
+Neither zero reflects the data:
+
+\textbf{(P1) Coupling the metric to a fragile precomputation.} When HOE is collected
+in a shared \texttt{try/except} block with other metrics, any exception in that block
+silently drops the HOE sample, which defaults to zero. We hit this two ways: a
+state-space term evaluated as $\log(u^{n})$ overflowed \texttt{float64} for modest
+grids, and a flattening routine crashed on the nested-dictionary state of
+virtual-machine systems. The ``zero'' meant \emph{the computation failed}, not
+\emph{no structure}. Remedy: decouple per-metric collection, compute $n\log u$
+rather than $u^{n}$, and flatten nested states recursively.
+
+\textbf{(P2) Inconsistent alphabet/length between terms.} HOE subtracts a per-symbol
+$K$ estimate from a per-symbol Shannon entropy, so both must use the same alphabet and
+length. Computing Shannon per array element while estimating $K$ from a raw byte
+buffer (\texttt{tobytes}) breaks this for any non-byte state (e.g.\ \texttt{float64}
+grids emit 8 bytes per element), biasing the difference toward zero.
+
+Two further effects keep zeros ambiguous even after P1--P2: a \emph{compression floor}
+(on high-entropy inputs $K/n\gtrsim H_{\mathrm{Shannon}}$, so the difference collapses)
+and \emph{short run lengths}. A naive zero is thus consistent with both ``no
+structure'' and ``the estimator cannot tell.''
+
+\section{Corrected Estimator}
+We (i) map every state to a single canonical byte/symbol stream so both terms share
+one alphabet and length; (ii) calibrate and subtract each compressor's fixed
+header/footer overhead; (iii) take the tightest corrected length across DEFLATE,
+bzip2, and LZMA; and (iv) flag any estimate below a minimum length
+($n<48$ symbols) as \emph{unreliable} rather than reporting a hard zero. On a
+deliberately structured control input the corrected estimator returns a large
+positive value, confirming it detects high-order structure when present. With these
+fixes, HOE is non-zero (positive or negative) for all 15 systems. We caution that the
+recovered magnitudes are confounded by how each system serializes its state
+(raw bytes vs.\ richer bookkeeping) and should be read qualitatively.
+
+\section{A Reliable Zero at Paper Scale}
+To remove the short-input ambiguity for BFF specifically, we implemented a vectorized
+soup engine (\texttt{BFFVectorizedSoup}, batched NumPy with a Numba inner interpreter)
+faithful to the original dynamics: each step samples disjoint program pairs,
+concatenates them as $AB$/$BA$, executes the combined self-modifying tape, and splits
+the result. We ran $N=131{,}072$ programs of length 64 for $10^{5}$ steps across
+seven seeds on cloud machines ($\sim$13\,h each). The final population
+($8.4\times10^{6}$ bytes) is far above the reliability floor, so its HOE reflects the
+data rather than the estimator's short-input failure. All seven seeds give HOE
+$=0.0000$, \emph{reliably} (Table~\ref{tab:scale}). This is the cleanest result in the
+study: a zero that genuinely signals an absence of detectable high-order structure,
+exactly as the detector interpretation predicts for a soup with no (yet) emergent
+replicators.
+
+\begin{table}[t]
+\centering
+\caption{Paper-scale BFF soup ($N=131{,}072$, $10^{5}$ steps). HOE on the final
+population with the reliability-aware estimator.}
+\label{tab:scale}
+\small
+\begin{tabular}{lcc}
+\toprule
+Seeds & Final HOE & Reliable? \\
+\midrule
+42, 43, 45, 47, 48, 50, 51 & $0.0000$ (all) & yes (all) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{A Mutation Error Threshold}
+Exact-duplicate counting detects autocatalytic copying ($S+F\!\rightarrow\!2S$) but is
+fragile under mutation. We add a mutation-robust \emph{consensus fraction} (mean modal
+byte frequency across program positions; random-soup baseline $\approx\!0.006$,
+emergence threshold $0.05$). Sweeping the background mutation rate
+($N=8192$, length 64, paper-faithful $2{\times}$ tape, four seeds, budget $2\times10^{5}$
+steps $\approx\!164$M interactions) reveals a sharp threshold
+(Fig.~\ref{fig:threshold}): at rates $\le\!10^{-5}$/byte all $16/16$ runs emerge,
+reaching consensus within $\sim$16--25M interactions; at rates
+$\ge\!3\times10^{-5}$ \emph{none} of $16$ runs emerge. The suppression is not a
+matter of insufficient time---non-emergent runs ran the full $164$M interactions,
+$\sim\!10\times$ the control's $16$M emergence point, and still produced no replicator.
+The final consensus instead decays monotonically with rate
+($0.063\!\to\!0.008$) while Shannon entropy rises ($7.6\!\to\!8.0$ bits/byte),
+i.e.\ mutation scrubs nascent replicators faster than copying can spread them. This is
+the qualitative signature of Eigen's error catastrophe~\cite{eigen1971}, here observed
+in a system where the replicators themselves emerge \emph{de novo} rather than being
+seeded.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../data/processed/bff_vectorized/mutation_sweep.png}
+\caption{Spontaneous replicator emergence vs.\ background mutation rate
+($N=8192$, four seeds/rate). (a)~Emergence probability is a step function: $1.0$ below
+$10^{-5}$/byte, $0.0$ above $3\times10^{-5}$. (b)~Time-to-emergence for emergent runs
+is flat at $\sim\!16$M interactions.}
+\label{fig:threshold}
+\end{figure}
+
+\section{Takeaway}
+Compression-based HOE is easy to mis-estimate: a single swallowed exception or an
+alphabet mismatch is enough to fabricate a tidy, misleading ``most systems are zero''
+result. Reported zeros must be accompanied by an explicit reliability criterion. With
+that in place, the paper-scale BFF zero becomes a genuine, interpretable finding
+rather than an artifact---and the same instrumentation exposes a clean mutation error
+threshold for \emph{de novo} replicator emergence. Code, data, and figures:
+\url{https://github.com/cimcai/alifeencyclopedia}.
+
+\small
+\begin{thebibliography}{9}
+\bibitem{bff2024} Agüera y Arcas, B., et al.\ (2024). Computational Life: How
+Well-formed, Self-replicating Programs Emerge from Simple Interaction.
+\textit{arXiv:2406.19108}.
+\bibitem{eigen1971} Eigen, M.\ (1971). Selforganization of matter and the evolution
+of biological macromolecules. \textit{Naturwissenschaften}, 58(10), 465--523.
+\bibitem{shannon1948} Shannon, C.\,E.\ (1948). A mathematical theory of
+communication. \textit{Bell Syst.\ Tech.\ J.}, 27(3), 379--423.
+\bibitem{kolmogorov1965} Kolmogorov, A.\,N.\ (1965). Three approaches to the
+quantitative definition of information. \textit{Probl.\ Inf.\ Transm.}, 1(1), 1--7.
+\bibitem{zivlempel1977} Ziv, J., \& Lempel, A.\ (1977). A universal algorithm for
+sequential data compression. \textit{IEEE Trans.\ Inf.\ Theory}, 23(3), 337--343.
+\bibitem{livitanyi2008} Li, M., \& Vit\'anyi, P.\ (2008). \textit{An Introduction to
+Kolmogorov Complexity and Its Applications} (3rd ed.). Springer.
+\end{thebibliography}
+
+\end{document}

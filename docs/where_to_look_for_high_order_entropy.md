@@ -1,6 +1,11 @@
 # Where Else to Look for High-Order Entropy
 
-Based on our findings that most systems show zero high-order entropy (consistent with the original BFF paper's insight that it's primarily useful when replicators emerge), here are promising directions to explore:
+Based on our findings that most systems show *near-zero* high-order entropy, here are promising directions to explore. Two important caveats frame this search:
+
+- **The zeros are partly a measurement artifact.** Our compression-based Kolmogorov estimate cannot beat the i.i.d. entropy bound on short, high-entropy states, so `K(x)/n ≳ H_Shannon` and high-order entropy collapses to zero regardless of whether structure exists. Check the `reliable` flag (`EntropyMetrics.high_order_entropy_detailed`) and prefer larger inputs before treating a zero as meaningful.
+- **We never reached replicator emergence.** High-order entropy is designed to become informative *after* self-replicators appear; our short runs (≤1000 steps) sit well before that regime. A zero here reflects the experimental setup more than the systems themselves.
+
+Both caveats point to the same fix: longer runs, larger/reliable inputs, and explicitly searching for emergent replicators.
 
 ## 1. **Longer Computational Runs**
 
@@ -213,6 +218,15 @@ sim = BFFSymbiosis(config={
 ### Hypothesis
 Maybe we need better **compression algorithms** or different compression approaches to detect structure.
 
+> **Note:** The estimator already takes the *best* (tightest) bound across DEFLATE,
+> bzip2, and LZMA, with calibrated overhead correction and a reliability floor
+> (`MIN_RELIABLE_BYTES`). The main remaining lever here is not the compressor
+> family but **input size and structure**: on short/high-entropy inputs no
+> general-purpose compressor will beat the entropy bound, so `K(x)/n ≳ H` and
+> high-order entropy floors at zero. Adding `zstd` or a context-mixing compressor
+> is unlikely to change the zeros until inputs are larger and contain
+> replicator-like structure.
+
 ### Where to Look
 - **LZ77/LZ78**: Different compression algorithms
 - **Context-based compression**: Use context-aware compressors
@@ -220,10 +234,13 @@ Maybe we need better **compression algorithms** or different compression approac
 
 ### Implementation
 ```python
-# Try different compressors
-for compressor in ['gzip', 'bzip2', 'lzma', 'zstd']:
-    kc = kolmogorov_complexity(data, compressor=compressor)
-    hoe = shannon_entropy - normalized_kc
+from analysis.metrics import EntropyMetrics
+
+em = EntropyMetrics()
+# 'best' already minimizes the overhead-corrected length across all compressors
+detail = em.high_order_entropy_detailed(data)
+if not detail['reliable']:
+    print("Input too small for a trustworthy estimate:", detail['n_symbols'])
 ```
 
 ## 12. **Comparative Analysis Across Systems**
@@ -255,5 +272,5 @@ Maybe high-order entropy emerges when we **compare** systems or look at **differ
 ## References
 
 - Original BFF paper: "Computational Life: How Well-formed, Self-replicating Programs Emerge from Simple Interaction" (arXiv:2406.19108)
-- Our findings: Most systems show zero HOE, consistent with paper's insight that HOE is primarily useful when replicators emerge
+- Our findings: Most systems show *near-zero* HOE in our setup. This is consistent with the paper's insight that HOE is primarily useful once replicators emerge, but is also partly a measurement artifact of compression-based KC on short, high-entropy, pre-replicator states (see the estimator notes in `metrics.md`).
 
