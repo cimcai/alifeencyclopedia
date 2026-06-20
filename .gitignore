@@ -175,4 +175,11 @@ data/processed/bff_vectorized/*.log
 !data/processed/snapshots/
 data/processed/snapshots/*
 !data/processed/snapshots/montage_systems.png
+# Cross-system complexity battery (data behind the measures-of-complexity paper)
+!data/processed/complexity_measures/
+!data/processed/complexity_measures/*.csv
+!data/processed/complexity_measures/*.json
+!data/processed/complexity_measures/*.png
+# Compiled measures-of-complexity paper
+!docs/measures_of_complexity.pdf
 

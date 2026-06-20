@@ -1,0 +1,411 @@
+\documentclass[11pt]{article}
+
+% --- Encoding & fonts (Latin Modern serif body, sans-serif headings) ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% --- Math, graphics, tables, floats ---
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+
+% --- Page geometry & running head (preprint style) ---
+\usepackage[letterpaper,margin=1in,headheight=14pt,headsep=18pt]{geometry}
+\usepackage{fancyhdr}
+
+\definecolor{linkblue}{HTML}{1A0DAB}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
+
+% --- Caption styling ---
+\captionsetup{labelfont=bf,font=small,labelsep=period}
+
+% --- Sans-serif bold section headings (kernel-only, no titlesec dependency) ---
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-3.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus.2ex}%
+  {\normalfont\large\sffamily\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+  {\normalfont\normalsize\sffamily\bfseries}}
+\makeatother
+
+% --- Running header / footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\sffamily\footnotesize\scshape CIMC Colloquium Report}
+\fancyhead[R]{\sffamily\footnotesize \today}
+\fancyfoot[C]{\thepage}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\thepage}%
+}
+
+% --- Keywords ---
+\providecommand{\keywords}[1]{%
+  \vspace{0.8em}\noindent{\sffamily\bfseries Keywords:}\enspace
+  \begingroup\def\and{\,\textperiodcentered\,}#1\endgroup}
+
+\newcommand{\NA}{\textcolor{gray}{N/A}}
+
+\title{\sffamily\bfseries Measures of Emergent Complexity in Artificial Life:\\
+  A Critical Empirical Guide\\[4pt]
+  {\large\mdseries A Five-Family Battery Across Fourteen Systems}}
+\author{Joel Dietz\\[2pt]
+  \normalsize California Institute of Machine Consciousness}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent
+Artificial life offers no shortage of proposed measures of ``emergent
+complexity,'' but the measures are rarely evaluated side by side on the same
+systems, and it is rarely made explicit which numbers reflect genuine dynamics
+and which are artifacts of how a system happens to be serialized. We take a
+single, faithfulness-checked repository of fourteen artificial-life systems---
+cellular automata (Conway 2D/3D, Rule~30, Rule~110, Langton's Loops, Wireworld),
+a continuous automaton (Lenia), evolutionary and virtual-machine systems
+(genetic algorithms, Tierra, Avida, Stringmol, BFF in Brainfuck and Forth), and
+a morphological system (Xenobots)---and run a deliberately heterogeneous battery
+of five complexity measures drawn from five different intellectual traditions:
+(1)~information-theoretic high-order entropy, (2)~an assembly-index-style
+construction cost approximated by Lempel--Ziv parsing, (3)~Derrida-style
+damage spreading, (4)~the Landauer erasure floor implied by update activity, and
+(5)~an effective $k$-gram diversity. We report the full $14\times5$ table of real
+measurements. Our central finding is methodological: the two
+\emph{dynamics-based} measures (damage spreading and activity) produce a clean,
+representation-light ordering of systems from frozen through critical to chaotic,
+whereas the three \emph{representation-sensitive} measures (high-order entropy,
+assembly density, $k$-gram diversity) are dominated by serialization choices and
+state size, so that byte-level virtual machines dwarf grid automata for reasons
+that have nothing to do with their dynamics. We argue that cross-system
+complexity claims in artificial life should be built on perturbation-based
+dynamical measures, with information- and construction-based measures reported
+only as within-representation comparisons and always with an explicit reliability
+floor. We release the measure battery and harness so the table can be regenerated
+and extended.
+\end{abstract}
+
+\keywords{artificial life \and emergent complexity \and damage spreading \and
+high-order entropy \and assembly theory \and Landauer bound \and edge of chaos}
+
+\section{Introduction}
+
+A recurring promise of artificial life is that we can \emph{measure} the
+complexity that a system generates, and thereby compare wildly different
+systems---a cellular automaton, a digital-organism virtual machine, a continuous
+field---on a common scale. The literature accordingly offers many candidate
+measures: Shannon and high-order entropy~\cite{shannon1948,aguerayarcas2024},
+algorithmic and assembly-theoretic construction cost~\cite{kolmogorov1965,marshall2021},
+edge-of-chaos and damage-spreading diagnostics~\cite{langton1990,derrida1986},
+thermodynamic costs anchored to Landauer's principle~\cite{landauer1961}, and
+evolutionary-activity statistics~\cite{bedau1998}. Each is well motivated in its
+home context. What is uncommon is to run several of them, unchanged, on the same
+suite of systems and ask a blunt question: \emph{when we put a number next to
+each system, does the number track something we recognize as the system's
+dynamics, or does it mostly track an arbitrary encoding decision?}
+
+This colloquium report does exactly that. We use a single repository that
+implements fourteen artificial-life systems behind one interface, each with a
+documented faithfulness assessment against its original specification, and we
+compute a five-family battery of complexity measures on all of them. We are not
+proposing a new ``master'' measure. The contribution is the opposite: a critical,
+empirical guide to what these measures actually do when applied uniformly, and a
+recommendation about which of them can bear cross-system weight.
+
+The headline is that the measures cleave into two groups. \textbf{Dynamics-based}
+measures---how far a single-cell perturbation spreads, and how much of the state
+turns over per step---require running the system and comparing trajectories. They
+are nearly representation-free and they sort the suite into frozen, critical, and
+chaotic regimes in a way that matches intuition and prior theory. \textbf{Representation-sensitive}
+measures---high-order entropy, an assembly-index proxy, and $k$-gram
+diversity---are computed from a serialized snapshot of state, and their
+magnitudes are governed by how each system writes itself down (a byte tape versus
+a binary grid) far more than by what it is doing. Reporting the second group as if
+it were the first is, we argue, the single most common way that cross-system
+complexity claims go wrong.
+
+\section{A Unified, Faithfulness-Checked Testbed}
+
+All systems implement a common \texttt{BaseSimulation} interface exposing
+\texttt{step()} and \texttt{get\_state()}, and a shared serializer that flattens
+any state---grid, tape, population of genomes, or set of agents---into a single
+canonical symbol stream. This is what makes a uniform battery possible at all:
+every measure consumes either the symbol stream (static measures) or the
+\texttt{step}/\texttt{get\_state} loop (dynamic measures), so no measure is
+hand-tuned to a particular system. Table~\ref{tab:systems} lists the suite and
+the default configuration used here. Implementation fidelity to the source papers
+has been separately audited and ranges from high (Conway, Rule~30/110, Lenia,
+Wireworld) to partial (Langton's Loops rule table, Xenobots morphology); we flag
+this because a faithfulness gap is itself a confound for any complexity number.
+
+\begin{table}[H]
+\centering
+\small
+\caption{The fourteen-system testbed and the state size $n$ (canonical symbols)
+used for the static measures, grouped by family of system.}
+\label{tab:systems}
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Class} & \textbf{System} & \textbf{$n$ (symbols)} \\
+\midrule
+Discrete CA        & Conway 2D            & 2{,}500 \\
+                   & Conway 3D            & 8{,}000 \\
+                   & Rule 30              & 100 \\
+                   & Rule 110             & 100 \\
+                   & Langton's Loops      & 2{,}500 \\
+                   & Wireworld            & 2{,}500 \\
+Continuous CA      & Lenia                & 2{,}500 \\
+Evolutionary       & Genetic algorithm    & 483 \\
+Virtual machine    & Tierra               & 5{,}503 \\
+                   & Avida                & 5{,}116 \\
+                   & Stringmol            & 274 \\
+                   & BFF (Brainfuck)      & 2{,}073 \\
+                   & BFF (Forth)          & 4{,}017 \\
+Morphological      & Xenobots             & 35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Five Families of Measures}
+
+We deliberately draw one measure from each of five traditions. For each we give
+the definition, what it is meant to capture, and how we operationalize it on the
+shared interface.
+
+\subsection{Family 1 --- Information: high-order entropy density}
+High-order entropy is $H_{\text{HOE}}(x)=H_{\text{Shannon}}(x)-K(x)/n$, the
+Shannon entropy of the state minus a normalized, compression-based estimate of
+its Kolmogorov complexity~\cite{aguerayarcas2024,kolmogorov1965}. It is intended
+to isolate structure that comes from relations between tokens rather than from
+i.i.d.\ sampling. We compute it on the canonical stream with overhead-corrected,
+best-of-many-compressor $K$ estimation, and we attach a \emph{reliability} flag:
+below $48$ symbols the compressor cannot reach the i.i.d.\ bound and a near-zero
+(or wildly negative) value is a measurement artifact rather than a structural
+statement.
+
+\subsection{Family 2 --- Construction: assembly-index density}
+Assembly theory measures the number of distinct construction steps, with reuse,
+required to build an object, and proposes this as a signature of selection and
+emergence~\cite{marshall2021}. The exact assembly index is expensive; we use the
+number of Lempel--Ziv (LZ78) phrases in the canonical stream as a standard,
+computable proxy for ``distinct building blocks with reuse,'' reported as a
+density $a/n$~\cite{lempelziv1978}. Highly modular states yield few phrases per
+symbol; incompressible states approach the $1/\log n$ ceiling.
+
+\subsection{Family 3 --- Dynamics: damage spreading}
+Damage spreading is the Derrida diagnostic for the ordered/chaotic
+transition~\cite{derrida1986,langton1990}: perturb a single site and measure how
+far the perturbation has propagated after a fixed horizon. We build two copies of
+a system from the same seed, verify they are bit-identical after a short burn-in
+(a reproducibility gate; systems that are not reproducible from a seed are
+reported \NA), flip one cell of the dominant state array of one copy, run both for
+$30$ steps, and report the fraction of canonical symbols that differ, averaged
+over three perturbations. This is the most nearly representation-free measure in
+the battery: it is a property of the dynamics, not the encoding.
+
+\subsection{Family 4 --- Thermodynamics: Landauer erasure floor}
+Landauer's principle sets a minimum dissipation of $kT\ln 2$ per erased
+bit~\cite{landauer1961}. We measure update activity $\alpha$, the mean fraction
+of canonical symbols that change per step, and convert the changed symbols into a
+lower-bound dissipation $E_{\min}=(\text{changed symbols})\cdot\log_2(\text{alphabet})\cdot kT\ln 2$
+joules per step at $T=300$\,K, under the charitable assumption that every
+overwrite is logically irreversible. Both $\alpha$ (dimensionless) and $E_{\min}$
+(joules/step) are reported.
+
+\subsection{Family 5 --- Evolution: effective $k$-gram diversity}
+As a representation-level proxy for population/genotypic diversity we report the
+Hill number of order $1$, $\exp(H)$, over the distribution of length-$k$ windows
+($k=4$) in the canonical stream---the effective number of distinct local
+patterns~\cite{bedau1998}. For sequence systems this tracks genotype diversity;
+for grids it tracks spatial-pattern diversity, so its meaning is explicitly
+system-class dependent.
+
+\section{Results}
+
+Table~\ref{tab:battery} is the full $14\times5$ battery. Figure~\ref{fig:battery}
+summarizes the two contrasting groups of measures.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{The five-family complexity battery across fourteen systems. HOE is in
+bits/symbol ($^{\dagger}$ flags the one unreliable estimate, $n<48$); assembly is
+LZ phrase density; damage is the mean damage-spreading fraction (\NA{} where the
+system exposes no single array state to perturb); activity is the fraction of
+state changed per step; $E_{\min}$ is the implied Landauer floor in attojoules
+($10^{-18}$\,J) per step; $D_k$ is effective $4$-gram diversity. Values are real
+outputs of the released harness.}
+\label{tab:battery}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{System} & \textbf{HOE} & \textbf{Assembly} & \textbf{Damage} & \textbf{Activity} & \textbf{$E_{\min}$ (aJ)} & \textbf{$D_k$} \\
+\midrule
+Conway 2D        & $-0.252$ & $0.087$ & $0.025$ & $0.163$ & $1.17$ & $3.9$ \\
+Conway 3D        & $-0.079$ & $0.042$ & $0.100$ & $0.176$ & $4.03$ & $1.9$ \\
+Rule 30          & $-1.829$ & $0.280$ & $0.230$ & $0.479$ & $0.14$ & $14.3$ \\
+Rule 110         & $-1.094$ & $0.280$ & $0.080$ & $0.686$ & $0.20$ & $9.6$ \\
+Langton's Loops  & $-0.034$ & $0.032$ & $0.000$ & $0.000$ & $0.00$ & $1.1$ \\
+Wireworld        & $-0.294$ & $0.227$ & $0.001$ & $0.511$ & $7.33$ & $224.3$ \\
+Genetic algorithm& $0.063$  & $0.089$ & $0.035$ & $0.413$ & $1.72$ & $1.8$ \\
+Tierra           & $0.069$  & $0.394$ & $0.042$ & $0.034$ & $3.30$ & $5225.7$ \\
+Lenia            & $-0.071$ & $0.550$ & $0.000$ & $0.001$ & $0.04$ & $2497.0$ \\
+Stringmol        & $-0.921$ & $0.303$ & \NA     & $0.139$ & $0.24$ & $71.2$ \\
+Avida            & $-0.205$ & $0.412$ & $0.032$ & $0.017$ & $1.65$ & $5099.2$ \\
+Xenobots         & $-3.700^{\dagger}$ & $0.714$ & \NA & $0.000$ & $0.00$ & $30.6$ \\
+BFF (Brainfuck)  & $5.196$  & $0.469$ & \NA     & $0.062$ & $2.90$ & $562.5$ \\
+BFF (Forth)      & $2.855$  & $0.245$ & \NA     & $0.001$ & $0.07$ & $380.6$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../data/processed/complexity_measures/cross_system_measures.png}
+\caption{\textbf{Two kinds of measure.} (a) The dynamics plane (update activity
+vs.\ damage-spreading fraction) separates frozen systems (Langton's Loops, Lenia,
+Wireworld---high or low activity but essentially no damage propagation) from
+near-critical and chaotic ones (Rule~30 spreads damage furthest; Conway~3D and
+Rule~110 are intermediate). These axes are computed from dynamics and are nearly
+representation-free. (b) High-order entropy ranks systems almost entirely by
+serialization: the byte-level BFF virtual machines sit at the top and binary
+grids near zero, with the single short-input estimate (Xenobots, $n=35$) flagged
+unreliable. The contrast between (a) and (b) is the paper's main point.}
+\label{fig:battery}
+\end{figure}
+
+\subsection{The dynamics-based measures are coherent across systems}
+Damage spreading and activity behave like properties of the systems, not of their
+encodings. Rule~30, the canonical chaotic automaton, spreads a single-cell
+perturbation furthest ($0.23$); Rule~110, capable of complex but more localized
+propagation, sits lower ($0.08$) despite the \emph{highest} raw activity ($0.69$),
+exactly the dissociation between ``busy'' and ``sensitive'' that the edge-of-chaos
+literature predicts. Langton's Loops and Lenia are effectively frozen on this
+horizon (damage $\approx 0$), consistent with their highly ordered, self-maintaining
+structures. Wireworld is busy ($\alpha=0.51$) but barely propagates damage
+($0.001$): electrons advance deterministically along fixed wires, so a single
+flipped cell rarely changes the global pattern. None of these readings depend on
+how we chose to serialize the state.
+
+\subsection{The representation-sensitive measures are dominated by encoding}
+High-order entropy, assembly density, and $k$-gram diversity tell a different and
+less trustworthy story. BFF in Brainfuck reports a high-order entropy of $5.2$
+bits/symbol---two orders of magnitude above any grid automaton---not because it is
+``more alive'' but because its state is a byte tape over a large alphabet, while
+Conway is a binary grid. The same effect inflates $k$-gram diversity for the
+byte- and float-valued systems (Tierra, Avida, Lenia: thousands of effective
+$4$-grams) relative to the binary CAs (single digits). Assembly density likewise
+tracks alphabet size and snapshot length more than modular reuse. These numbers
+are meaningful \emph{within} a representation---comparing two BFF variants, or two
+binary CAs---but comparing across representations is comparing encodings.
+
+\subsection{Reliability is not optional}
+Only one estimate in the table is flagged unreliable: Xenobots' high-order
+entropy, computed from a $35$-symbol snapshot below the compression floor. Its
+$-3.7$ bits/symbol is a compression artifact, not a structural fact. Reporting it
+without the flag---as a naive pipeline would---would place Xenobots at the bottom
+of any HOE ranking for purely numerical reasons. The reliability flag is what lets
+the reader discount it.
+
+\section{Discussion}
+
+\subsection{What can bear cross-system weight}
+Our recommendation is concrete. For genuinely cross-system complexity claims, lead
+with perturbation-based dynamical measures---damage spreading first, activity
+second---because they are computed from trajectories and are insensitive to
+encoding. Treat information- and construction-based measures (HOE, assembly,
+$k$-gram diversity) as \emph{within-representation} statistics: compare BFF to
+BFF, grid to grid, never byte tape to binary grid, and always carry the
+reliability flag. The Landauer floor is a useful physical anchor but, as defined
+here, is a lower bound that scales with activity and alphabet, so it inherits some
+representation sensitivity through the bits-per-symbol factor.
+
+\subsection{Relation to assembly theory and the ``chemputer'' programme}
+The construction-based family connects directly to recent assembly-theory work,
+which uses an experimentally measurable assembly index (e.g.\ via mass
+spectrometry in automated chemical synthesis platforms) as a candidate
+biosignature~\cite{marshall2021}. Our LZ proxy is a coarse, sequence-level stand-in
+for that idea, and our results suggest a caution that transfers: an assembly index
+computed on a \emph{serialization} of a system, rather than on its physical
+construction history, will partly measure the serialization. The assembly-theory
+programme's insistence on a physical, copy-number-aware measurement is, in this
+light, a feature rather than a technicality.
+
+\subsection{Why a single repository matters}
+Because every system is behind one interface with an audited faithfulness rating,
+the battery is reproducible and extensible: adding a sixth family, or a fifteenth
+system, is a matter of one function or one registry entry. This is the practical
+payoff of an ``encyclopedia'' approach to artificial life---not that any one
+number is canonical, but that the same instruments can be pointed at every system
+under identical conditions.
+
+\section{Limitations and Threats to Validity}
+
+We report measurements at modest scale (default configurations, $30$-step damage
+horizons, $50$-step snapshots), chosen so the full battery runs in under a minute;
+larger horizons would sharpen the dynamics plane but not change its structure.
+Damage spreading is reported \NA{} for the four systems whose state lives in
+Python objects rather than a single array (Stringmol, Xenobots, both BFF
+variants); extending the perturbation hook to those systems is the obvious next
+step and would let us place the BFF soup---the system that motivated this whole
+line of work---on the dynamics plane. The Landauer figure is a charitable lower
+bound, not a measured energy. And faithfulness gaps in a few systems (notably the
+Langton's Loops rule table) mean their numbers describe our implementation, not
+necessarily the original system. None of these caveats affects the central
+finding, which is about the \emph{kind} of measure rather than its precise value.
+
+\section{Conclusion}
+
+Running five complexity measures from five traditions, unchanged, across fourteen
+artificial-life systems shows that the measures are not interchangeable and are
+not equally trustworthy across systems. Perturbation-based dynamical measures
+(damage spreading, activity) give a coherent, encoding-free ordering from frozen
+through critical to chaotic. Information- and construction-based measures
+(high-order entropy, assembly density, $k$-gram diversity) are dominated by how
+each system is written down and should be confined to within-representation
+comparisons, always with a reliability floor. A good cross-system complexity claim
+in artificial life, we conclude, is one built on what a system \emph{does} under
+perturbation, not on how its state happens to be encoded. The battery and harness
+are released so the table can be regenerated, corrected, and extended.
+
+\begin{thebibliography}{99}
+\bibitem{shannon1948} C.~E. Shannon. A mathematical theory of communication.
+  \emph{Bell System Technical Journal}, 27:379--423, 1948.
+\bibitem{kolmogorov1965} A.~N. Kolmogorov. Three approaches to the quantitative
+  definition of information. \emph{Problems of Information Transmission}, 1(1):1--7,
+  1965.
+\bibitem{lempelziv1978} J.~Ziv and A.~Lempel. Compression of individual sequences
+  via variable-rate coding. \emph{IEEE Transactions on Information Theory},
+  24(5):530--536, 1978.
+\bibitem{landauer1961} R.~Landauer. Irreversibility and heat generation in the
+  computing process. \emph{IBM Journal of Research and Development}, 5(3):183--191,
+  1961.
+\bibitem{derrida1986} B.~Derrida and Y.~Pomeau. Random networks of automata: a
+  simple annealed approximation. \emph{Europhysics Letters}, 1(2):45--49, 1986.
+\bibitem{langton1990} C.~G. Langton. Computation at the edge of chaos: phase
+  transitions and emergent computation. \emph{Physica D}, 42(1--3):12--37, 1990.
+\bibitem{bedau1998} M.~A. Bedau, E.~Snyder, and N.~H. Packard. A classification of
+  long-term evolutionary dynamics. In \emph{Artificial Life VI}, pages 228--237.
+  MIT Press, 1998.
+\bibitem{marshall2021} S.~M. Marshall, C.~Mathis, E.~Carrick, et al. Identifying
+  molecules as biosignatures with assembly theory and mass spectrometry.
+  \emph{Nature Communications}, 12:3033, 2021.
+\bibitem{aguerayarcas2024} B.~Ag\"uera y Arcas, J.~Alakuijala, J.~Evans, et al.
+  Computational life: how well-formed, self-replicating programs emerge from simple
+  interaction. \emph{arXiv:2406.19108}, 2024.
+\end{thebibliography}
+
+\end{document}
