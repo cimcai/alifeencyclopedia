@@ -182,4 +182,6 @@ data/processed/snapshots/*
 !data/processed/complexity_measures/*.png
 # Compiled measures-of-complexity paper
 !docs/measures_of_complexity.pdf
+# Compiled ALIFE late-breaking abstract (measures battery)
+!docs/alife2026_measures_lba.pdf
 
