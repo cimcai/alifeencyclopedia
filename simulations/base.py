@@ -305,3 +305,38 @@ class BaseSimulation(ABC):
         """
         pass
 
+    def perturb(self, rng: np.random.RandomState) -> bool:
+        """Apply a minimal single-site perturbation to the current state.
+
+        Used by damage-spreading analyses: flip exactly one element of the
+        state to a guaranteed-different value, then let the dynamics decide how
+        far the perturbation propagates. The default implementation perturbs one
+        cell of the dominant ``ndarray`` attribute (the system's "state grid").
+        Subclasses whose state lives in Python objects rather than a single
+        array (e.g. populations of programs or strings) should override this.
+
+        Args:
+            rng: a seeded ``np.random.RandomState`` for reproducible site choice.
+
+        Returns:
+            True if a change was actually made, False if no perturbable state
+            was found (in which case damage spreading is undefined for the
+            system and should be reported as N/A).
+        """
+        best_arr, best_size = None, -1
+        for value in vars(self).values():
+            if isinstance(value, np.ndarray) and value.size > best_size:
+                best_arr, best_size = value, value.size
+        if best_arr is None or best_arr.size == 0:
+            return False
+        idx = int(rng.randint(best_arr.size))
+        cur = best_arr.flat[idx]
+        amax, amin = best_arr.max(), best_arr.min()
+        if amax != cur:
+            best_arr.flat[idx] = amax
+        elif amin != cur:
+            best_arr.flat[idx] = amin
+        else:
+            best_arr.flat[idx] = cur + 1
+        return bool(best_arr.flat[idx] != cur)
+

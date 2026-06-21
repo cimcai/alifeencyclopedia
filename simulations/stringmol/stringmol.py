@@ -131,6 +131,24 @@ class Stringmol(BaseSimulation):
         if len(self.strings) > self.num_strings * 2:
             self.strings = random.sample(self.strings, self.num_strings)
     
+    def perturb(self, rng) -> bool:
+        """Flip a single symbol in one string (for damage spreading).
+
+        Stringmol state is a population of symbol lists, so the base ndarray
+        perturbation does not apply. We change one symbol of one string to a
+        different alphabet symbol, leaving lengths intact.
+        """
+        candidates = [s for s in self.strings if s]
+        if not candidates:
+            return False
+        string = candidates[int(rng.randint(len(candidates)))]
+        i = int(rng.randint(len(string)))
+        alternatives = [a for a in self.alphabet if a != string[i]]
+        if not alternatives:
+            return False
+        string[i] = alternatives[int(rng.randint(len(alternatives)))]
+        return True
+
     def get_state(self) -> Dict[str, Any]:
         """Get current simulation state"""
         return {

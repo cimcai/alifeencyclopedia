@@ -459,6 +459,39 @@ class BFFSymbiosis(BaseSimulation):
         # Mutations are already handled in step() when enable_mutations is True
         # This method exists for consistency but doesn't add extra mutations
         pass
+
+    def perturb(self, rng) -> bool:
+        """Flip a single instruction in one program (for damage spreading).
+
+        BFF state is a population of programs whose code is a string, bytes, or
+        list, so the base ndarray perturbation does not apply. We change exactly
+        one symbol of one live program to a different value, leaving lengths
+        intact.
+        """
+        candidates = [p for p in self.programs
+                      if p.get('alive', True) and p.get('code')]
+        if not candidates:
+            return False
+        prog = candidates[int(rng.randint(len(candidates)))]
+        code = prog['code']
+        if isinstance(code, str):
+            chars = list(code)
+            i = int(rng.randint(len(chars)))
+            chars[i] = chr((ord(chars[i]) + 1) % 256)
+            prog['code'] = ''.join(chars)
+            return True
+        if isinstance(code, (bytes, bytearray)):
+            buf = bytearray(code)
+            i = int(rng.randint(len(buf)))
+            buf[i] = (buf[i] + 1) % 256
+            prog['code'] = bytes(buf)
+            return True
+        if isinstance(code, list) and code:
+            i = int(rng.randint(len(code)))
+            if isinstance(code[i], int):
+                code[i] = code[i] + 1
+                return True
+        return False
     
     def _mutate_program(self, program: Dict):
         """Mutate a program's code"""

@@ -216,9 +216,12 @@ def damage_spreading(
       2. Build a twin from the same seed; verify it is bit-identical after the
          same burn-in (reproducibility gate). If not, the system is not
          reproducible from a fixed seed and damage spreading is undefined (N/A).
-      3. Perturb a single cell of the twin's dominant state array.
-      4. Run both reference and twin for ``horizon`` steps and measure the
-         fraction of canonical symbols that differ.
+      3. Apply a minimal single-site perturbation to the twin (``sim.perturb``).
+      4. Run both reference and twin for ``horizon`` steps under *common random
+         numbers* (both reseeded to the same value before the horizon) so that
+         for stochastic systems the only difference between the trajectories is
+         the perturbation itself, then measure the fraction of canonical symbols
+         that differ.
 
     Returns the mean divergence across replicates (or ``None`` with a reason).
     """
@@ -245,16 +248,22 @@ def damage_spreading(
                 "reason": "not reproducible from seed (stochastic, unseeded)",
             }
 
-        name, arr = _largest_array_attr(twin)
-        if arr is None:
-            return {"damage_spreading": None, "reason": "no ndarray state to perturb"}
-
         rng = np.random.RandomState(seed)
-        if not _perturb_in_place(arr, rng):
-            return {"damage_spreading": None, "reason": "perturbation had no effect"}
-
         try:
+            perturbed = bool(twin.perturb(rng))
+        except Exception as exc:  # noqa: BLE001
+            return {"damage_spreading": None, "reason": f"perturb() failed: {exc}"}
+        if not perturbed:
+            return {"damage_spreading": None, "reason": "no perturbable state"}
+
+        # Common random numbers: replay the identical stochastic stream for both
+        # trajectories so divergence is attributable to the perturbation, not to
+        # different RNG draws. (Deterministic systems are unaffected.)
+        horizon_seed = seed + 100_000
+        try:
+            _seed_everything(horizon_seed)
             ref.run(steps=horizon, collect_metrics=False)
+            _seed_everything(horizon_seed)
             twin.run(steps=horizon, collect_metrics=False)
         except Exception as exc:  # noqa: BLE001
             return {"damage_spreading": None, "reason": f"horizon run failed: {exc}"}
@@ -267,7 +276,6 @@ def damage_spreading(
     return {
         "damage_spreading": float(np.mean(finite)),
         "damage_spreading_std": float(np.std(finite)),
-        "perturbed_attr": name,
         "replicates": len(finite),
     }
 

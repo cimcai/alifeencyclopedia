@@ -256,11 +256,18 @@ Damage spreading is the Derrida diagnostic for the ordered/chaotic
 transition~\cite{derrida1986,langton1990}: perturb a single site and measure how
 far the perturbation has propagated after a fixed horizon. We build two copies of
 a system from the same seed, verify they are bit-identical after a short burn-in
-(a reproducibility gate; systems that are not reproducible from a seed are
-reported \NA), flip one cell of the dominant state array of one copy, run both for
-$30$ steps, and report the fraction of canonical symbols that differ, averaged
-over three perturbations. This is the most nearly representation-free measure in
-the battery: it is a property of the dynamics, not the encoding.
+(a reproducibility gate; systems not reproducible from a seed are reported \NA),
+apply a minimal single-site perturbation to one copy through a per-system hook
+(flip one grid cell for array-state systems; flip one instruction in one program
+for the program-soup and string-chemistry systems), run both for $30$ steps under
+\emph{common random numbers}---both copies reseeded identically before the
+horizon, so for stochastic systems the only difference between the trajectories is
+the perturbation itself---and report the fraction of canonical symbols that
+differ, averaged over three perturbations. This is the most nearly
+representation-free measure in the battery: it is a property of the dynamics, not
+the encoding. The common-random-numbers control matters: without it a stochastic
+system's two trajectories diverge merely because they draw different random
+numbers, which would masquerade as damage.
 
 \subsection{Family 4 --- Thermodynamics: Landauer erasure floor}
 Landauer's principle sets a minimum dissipation of $kT\ln 2$ per erased
@@ -290,12 +297,12 @@ summarizes the two contrasting groups of measures.
 \small
 \setlength{\tabcolsep}{4.5pt}
 \caption{The five-family complexity battery across thirteen systems. HOE is in
-bits/symbol (all reported estimates clear the $n\geq48$ reliability floor);
-assembly is LZ phrase density; damage is the mean damage-spreading fraction
-(\NA{} where the system exposes no single array state to perturb); activity is the
-fraction of state changed per step; $E_{\min}$ is the implied Landauer floor in
-attojoules ($10^{-18}$\,J) per step; $D_k$ is effective $4$-gram diversity. Values
-are real outputs of the released harness.}
+bits/symbol (all estimates clear the $n\geq48$ reliability floor); assembly is LZ
+phrase density; damage is the mean damage-spreading fraction (three perturbations,
+common random numbers); activity is the fraction of state changed per step;
+$E_{\min}$ is the implied Landauer floor in attojoules ($10^{-18}$\,J) per step;
+$D_k$ is effective $4$-gram diversity. Values are real outputs of the released
+harness.}
 \label{tab:battery}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
@@ -307,13 +314,13 @@ Rule 30          & $-1.829$ & $0.280$ & $0.230$ & $0.479$ & $0.14$ & $14.3$ \\
 Rule 110         & $-1.094$ & $0.280$ & $0.080$ & $0.686$ & $0.20$ & $9.6$ \\
 Langton's Loops  & $-0.034$ & $0.032$ & $0.000$ & $0.000$ & $0.00$ & $1.1$ \\
 Wireworld        & $-0.294$ & $0.227$ & $0.001$ & $0.511$ & $7.33$ & $224.3$ \\
-Genetic algorithm& $0.063$  & $0.089$ & $0.035$ & $0.413$ & $1.72$ & $1.8$ \\
-Tierra           & $0.069$  & $0.394$ & $0.042$ & $0.034$ & $3.30$ & $5225.7$ \\
+Genetic algorithm& $0.063$  & $0.089$ & $0.000$ & $0.413$ & $1.72$ & $1.8$ \\
+Tierra           & $0.069$  & $0.394$ & $0.013$ & $0.034$ & $3.30$ & $5225.7$ \\
 Lenia            & $-0.071$ & $0.550$ & $0.000$ & $0.001$ & $0.04$ & $2497.0$ \\
-Stringmol        & $-0.921$ & $0.303$ & \NA     & $0.139$ & $0.24$ & $71.2$ \\
-Avida            & $-0.205$ & $0.412$ & $0.032$ & $0.017$ & $1.65$ & $5099.2$ \\
-BFF (Brainfuck)  & $5.196$  & $0.469$ & \NA     & $0.062$ & $2.90$ & $562.5$ \\
-BFF (Forth)      & $2.855$  & $0.245$ & \NA     & $0.001$ & $0.07$ & $380.6$ \\
+Stringmol        & $-0.921$ & $0.303$ & $0.384$ & $0.139$ & $0.24$ & $71.2$ \\
+Avida            & $-0.205$ & $0.412$ & $0.019$ & $0.017$ & $1.65$ & $5099.2$ \\
+BFF (Brainfuck)  & $5.196$  & $0.469$ & $0.002$ & $0.062$ & $2.90$ & $562.5$ \\
+BFF (Forth)      & $2.855$  & $0.245$ & $0.001$ & $0.001$ & $0.07$ & $380.6$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -322,30 +329,49 @@ BFF (Forth)      & $2.855$  & $0.245$ & \NA     & $0.001$ & $0.07$ & $380.6$ \\
 \centering
 \includegraphics[width=\textwidth]{../data/processed/complexity_measures/cross_system_measures.png}
 \caption{\textbf{Two kinds of measure.} (a) The dynamics plane (update activity
-vs.\ damage-spreading fraction) separates frozen systems (Langton's Loops, Lenia,
-Wireworld---high or low activity but essentially no damage propagation) from
-near-critical and chaotic ones (Rule~30 spreads damage furthest; Conway~3D and
-Rule~110 are intermediate). These axes are computed from dynamics and are nearly
-representation-free. (b) High-order entropy ranks systems almost entirely by
-serialization: the byte-level BFF virtual machines sit at the top and binary
-grids near zero. All thirteen reported systems clear the $n\geq48$ reliability
-floor (green); Xenobots was excluded precisely because its $35$-symbol snapshot
-does not. The contrast between (a) and (b) is the paper's main point.}
+vs.\ damage-spreading fraction) for all thirteen systems. It separates frozen
+systems (Langton's Loops, Lenia, Wireworld, the BFF soups, and---under common
+random numbers---the genetic algorithm: little to no damage propagation) from the
+sensitive ones, with Stringmol's artificial chemistry spreading damage furthest,
+Rule~30 leading the cellular automata, and Conway~3D and Rule~110 intermediate.
+These axes are computed from dynamics and are nearly representation-free.
+(b) High-order entropy ranks systems almost entirely by serialization: the
+byte-level BFF virtual machines sit at the top and binary grids near zero. All
+thirteen systems clear the $n\geq48$ reliability floor (green); Xenobots was
+excluded precisely because its $35$-symbol snapshot does not. The contrast between
+(a) and (b) is the paper's main point.}
 \label{fig:battery}
 \end{figure}
 
 \subsection{The dynamics-based measures are coherent across systems}
 Damage spreading and activity behave like properties of the systems, not of their
-encodings. Rule~30, the canonical chaotic automaton, spreads a single-cell
-perturbation furthest ($0.23$); Rule~110, capable of complex but more localized
-propagation, sits lower ($0.08$) despite the \emph{highest} raw activity ($0.69$),
-exactly the dissociation between ``busy'' and ``sensitive'' that the edge-of-chaos
-literature predicts. Langton's Loops and Lenia are effectively frozen on this
-horizon (damage $\approx 0$), consistent with their highly ordered, self-maintaining
-structures. Wireworld is busy ($\alpha=0.51$) but barely propagates damage
-($0.001$): electrons advance deterministically along fixed wires, so a single
-flipped cell rarely changes the global pattern. None of these readings depend on
-how we chose to serialize the state.
+encodings. Among the cellular automata, Rule~30---the canonical chaotic
+automaton---spreads a single-cell perturbation furthest ($0.23$); Rule~110,
+capable of complex but more localized propagation, sits lower ($0.08$) despite the
+\emph{highest} raw activity ($0.69$), exactly the dissociation between ``busy''
+and ``sensitive'' that the edge-of-chaos literature predicts. Langton's Loops and
+Lenia are effectively frozen on this horizon (damage $\approx 0$), consistent with
+their highly ordered, self-maintaining structures, and Wireworld is busy
+($\alpha=0.51$) but barely propagates damage ($0.001$): electrons advance
+deterministically along fixed wires, so one flipped cell rarely changes the global
+pattern.
+
+The strongest damage-spreader in the entire suite is not a cellular automaton at
+all but \textbf{Stringmol} ($0.384$): in an artificial chemistry, changing one
+symbol of one molecule alters which reactions fire, and the effect cascades
+through the reacting population. By contrast the two \textbf{BFF} program soups
+spread almost no damage ($0.001$--$0.002$) at this scale and horizon---a single
+flipped instruction is usually overwritten or simply fails to propagate before the
+measurement window closes---which is itself the expected signature of a soup that
+has not yet produced replicators to carry structure forward. The \textbf{genetic
+algorithm} reads exactly $0.000$, and this is precisely where the
+common-random-numbers control earns its keep: a naive protocol (independent random
+draws for the two copies) reported a spurious $0.035$ for the same system, pure
+RNG noise that vanishes once both trajectories share their randomness and only the
+perturbed gene differs---and selection then washes that single gene out. Tierra
+($0.013$) and Avida ($0.019$) sit just above zero, consistent with localized
+digital organisms in a large, mostly inert memory. None of these readings depend
+on how we chose to serialize the state.
 
 \subsection{The representation-sensitive measures are dominated by encoding}
 High-order entropy, assembly density, and $k$-gram diversity tell a different and
@@ -407,17 +433,17 @@ under identical conditions.
 \section{Limitations and Threats to Validity}
 
 We report measurements at modest scale (default configurations, $30$-step damage
-horizons, $50$-step snapshots), chosen so the full battery runs in under a minute;
-larger horizons would sharpen the dynamics plane but not change its structure.
-Damage spreading is reported \NA{} for the three systems whose state lives in
-Python objects rather than a single array (Stringmol and both BFF variants);
-extending the perturbation hook to those systems is the obvious next
-step and would let us place the BFF soup---the system that motivated this whole
-line of work---on the dynamics plane. The Landauer figure is a charitable lower
-bound, not a measured energy. And faithfulness gaps in a few systems (notably the
-Langton's Loops rule table) mean their numbers describe our implementation, not
-necessarily the original system. None of these caveats affects the central
-finding, which is about the \emph{kind} of measure rather than its precise value.
+horizons, $50$-step snapshots), chosen so the full battery runs in about a minute;
+larger horizons would sharpen the dynamics plane but not change its structure. The
+near-zero damage of the BFF soups is conditioned on this scale and on the
+fitness-driven configuration used here; placing the paper-scale primordial soup
+(after replicators emerge) on the dynamics plane is the natural follow-up and is
+exactly where damage spreading should become informative. The Landauer figure is a
+charitable lower bound, not a measured energy. And faithfulness gaps in a few
+systems (notably the Langton's Loops rule table) mean their numbers describe our
+implementation, not necessarily the original system. None of these caveats affects
+the central finding, which is about the \emph{kind} of measure rather than its
+precise value.
 
 \section{Conclusion}
 
