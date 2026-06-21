@@ -54,13 +54,10 @@ ax2.set_title("(b) Representation sensitivity of HOE", fontsize=11, loc="left")
 ax2.grid(alpha=0.3, axis="x")
 from matplotlib.patches import Patch
 
-ax2.legend(
-    handles=[
-        Patch(color="#2ca02c", label="reliable (n \u2265 48 symbols)"),
-        Patch(color="#d62728", label="unreliable (short input)"),
-    ],
-    fontsize=8, loc="lower right",
-)
+handles = [Patch(color="#2ca02c", label="reliable (n \u2265 48 symbols)")]
+if any(not r["hoe_reliable"] for r in order):
+    handles.append(Patch(color="#d62728", label="unreliable (short input)"))
+ax2.legend(handles=handles, fontsize=8, loc="lower right")
 
 fig.tight_layout()
 fig.savefig(OUT, dpi=160, bbox_inches="tight")

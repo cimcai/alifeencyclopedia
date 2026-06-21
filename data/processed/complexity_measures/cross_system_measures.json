@@ -154,20 +154,6 @@
     "effective_kgram_diversity": 5099.15583280535
   },
   {
-    "system": "xenobots",
-    "hoe_bits_per_symbol": -3.6998469833022867,
-    "hoe_reliable": false,
-    "shannon_bits_per_symbol": 3.6144387309834274,
-    "n_symbols": 35,
-    "assembly_density": 0.7142857142857143,
-    "assembly_phrases": 25,
-    "damage_spreading": null,
-    "damage_spreading_note": "no ndarray state to perturb",
-    "activity": 0.0,
-    "landauer_j_per_step": 0.0,
-    "effective_kgram_diversity": 30.643304982354326
-  },
-  {
     "system": "bff_brainfuck",
     "hoe_bits_per_symbol": 5.195981433974441,
     "hoe_reliable": true,

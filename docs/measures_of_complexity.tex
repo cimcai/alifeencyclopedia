@@ -58,7 +58,7 @@
 
 \title{\sffamily\bfseries Measures of Emergent Complexity in Artificial Life:\\
   A Critical Empirical Guide\\[4pt]
-  {\large\mdseries A Five-Family Battery Across Fourteen Systems}}
+  {\large\mdseries A Five-Family Battery Across Thirteen Systems}}
 \author{Joel Dietz\\[2pt]
   \normalsize California Institute of Machine Consciousness}
 \date{\today}
@@ -74,16 +74,16 @@ Artificial life offers no shortage of proposed measures of ``emergent
 complexity,'' but the measures are rarely evaluated side by side on the same
 systems, and it is rarely made explicit which numbers reflect genuine dynamics
 and which are artifacts of how a system happens to be serialized. We take a
-single, faithfulness-checked repository of fourteen artificial-life systems---
+single, faithfulness-checked repository of thirteen artificial-life systems---
 cellular automata (Conway 2D/3D, Rule~30, Rule~110, Langton's Loops, Wireworld),
-a continuous automaton (Lenia), evolutionary and virtual-machine systems
-(genetic algorithms, Tierra, Avida, Stringmol, BFF in Brainfuck and Forth), and
-a morphological system (Xenobots)---and run a deliberately heterogeneous battery
+a continuous automaton (Lenia), and evolutionary and virtual-machine systems
+(genetic algorithms, Tierra, Avida, Stringmol, BFF in Brainfuck and Forth)---and
+run a deliberately heterogeneous battery
 of five complexity measures drawn from five different intellectual traditions:
 (1)~information-theoretic high-order entropy, (2)~an assembly-index-style
 construction cost approximated by Lempel--Ziv parsing, (3)~Derrida-style
 damage spreading, (4)~the Landauer erasure floor implied by update activity, and
-(5)~an effective $k$-gram diversity. We report the full $14\times5$ table of real
+(5)~an effective $k$-gram diversity. We report the full $13\times5$ table of real
 measurements. Our central finding is methodological: the two
 \emph{dynamics-based} measures (damage spreading and activity) produce a clean,
 representation-light ordering of systems from frozen through critical to chaotic,
@@ -118,7 +118,7 @@ each system, does the number track something we recognize as the system's
 dynamics, or does it mostly track an arbitrary encoding decision?}
 
 This colloquium report does exactly that. We use a single repository that
-implements fourteen artificial-life systems behind one interface, each with a
+implements thirteen artificial-life systems behind one interface, each with a
 documented faithfulness assessment against its original specification, and we
 compute a five-family battery of complexity measures on all of them. We are not
 proposing a new ``master'' measure. The contribution is the opposite: a critical,
@@ -148,13 +148,16 @@ every measure consumes either the symbol stream (static measures) or the
 hand-tuned to a particular system. Table~\ref{tab:systems} lists the suite and
 the default configuration used here. Implementation fidelity to the source papers
 has been separately audited and ranges from high (Conway, Rule~30/110, Lenia,
-Wireworld) to partial (Langton's Loops rule table, Xenobots morphology); we flag
-this because a faithfulness gap is itself a confound for any complexity number.
+Wireworld) to partial (Langton's Loops rule table); we flag this because a
+faithfulness gap is itself a confound for any complexity number. (We exclude
+Xenobots from the present battery: its default state serializes to only $35$
+symbols, well below the compression-reliability floor, so its information
+measures would be artifacts rather than signals---see Section~\ref{sec:results}.)
 
 \begin{table}[H]
 \centering
 \small
-\caption{The fourteen-system testbed and the state size $n$ (canonical symbols)
+\caption{The thirteen-system testbed and the state size $n$ (canonical symbols)
 used for the static measures, grouped by family of system.}
 \label{tab:systems}
 \begin{tabular}{@{}llr@{}}
@@ -174,10 +177,53 @@ Virtual machine    & Tierra               & 5{,}503 \\
                    & Stringmol            & 274 \\
                    & BFF (Brainfuck)      & 2{,}073 \\
                    & BFF (Forth)          & 4{,}017 \\
-Morphological      & Xenobots             & 35 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{The systems at a glance}
+\label{sec:glance}
+For readers new to any of these systems, the suite spans most of the classical
+families of artificial life. Each entry below is the canonical reference point;
+our implementations are configured at modest sizes (Table~\ref{tab:systems}).
+
+\begin{itemize}
+\item \textbf{Conway's Game of Life (2D/3D)} --- the archetypal cellular
+  automaton: cells live or die based on neighbour counts, producing gliders,
+  oscillators, and other moving structures from simple birth/survival rules. The
+  3D variant generalizes the same idea to a cubic lattice.
+\item \textbf{Rule 30} --- an elementary one-dimensional cellular automaton whose
+  single update rule produces aperiodic, chaotic patterns; used as a randomness
+  source and a textbook example of complexity from minimal rules.
+\item \textbf{Rule 110} --- another elementary 1D automaton, notable for being
+  Turing-complete: it supports localized propagating structures (``gliders'')
+  that can be arranged to perform universal computation.
+\item \textbf{Langton's Loops} --- a self-replicating loop structure in a cellular
+  automaton, one of the first explicit demonstrations of artificial
+  self-reproduction in a CA.
+\item \textbf{Wireworld} --- a cellular automaton tailored for simulating digital
+  electronics: electrons travel along fixed conductor paths, letting one build
+  logic gates and circuits.
+\item \textbf{Lenia} --- a continuous generalization of Life with smooth states,
+  space, and time, producing remarkably lifelike, glider-like ``creatures''
+  (e.g.\ the \emph{Orbium}) that move and interact.
+\item \textbf{Genetic algorithm} --- a population of fixed-length genomes evolved
+  under selection, crossover, and mutation toward a fitness objective; the
+  baseline evolutionary-computation system.
+\item \textbf{Tierra} --- a digital-evolution system in which self-replicating
+  machine-code programs compete for CPU time and memory in a virtual computer,
+  famously evolving parasites and other ecological strategies.
+\item \textbf{Avida} --- a successor to Tierra widely used in experimental
+  evolution: digital organisms execute genomes, replicate, and can evolve to
+  perform logic tasks for rewards, enabling controlled evolution experiments.
+\item \textbf{Stringmol} --- an artificial chemistry in which program-like strings
+  bind and react, acting as both data and (mutually) executing machines---a model
+  of pre-biotic, autocatalytic interaction.
+\item \textbf{BFF (Brainfuck / Forth)} --- a ``primordial soup'' of tiny programs
+  in a minimal language that read and overwrite one another's code; self-replicators
+  emerge spontaneously from initially random tapes. We include two language
+  variants.
+\end{itemize}
 
 \section{Five Families of Measures}
 
@@ -234,21 +280,22 @@ for grids it tracks spatial-pattern diversity, so its meaning is explicitly
 system-class dependent.
 
 \section{Results}
+\label{sec:results}
 
-Table~\ref{tab:battery} is the full $14\times5$ battery. Figure~\ref{fig:battery}
+Table~\ref{tab:battery} is the full $13\times5$ battery. Figure~\ref{fig:battery}
 summarizes the two contrasting groups of measures.
 
 \begin{table}[H]
 \centering
 \small
 \setlength{\tabcolsep}{4.5pt}
-\caption{The five-family complexity battery across fourteen systems. HOE is in
-bits/symbol ($^{\dagger}$ flags the one unreliable estimate, $n<48$); assembly is
-LZ phrase density; damage is the mean damage-spreading fraction (\NA{} where the
-system exposes no single array state to perturb); activity is the fraction of
-state changed per step; $E_{\min}$ is the implied Landauer floor in attojoules
-($10^{-18}$\,J) per step; $D_k$ is effective $4$-gram diversity. Values are real
-outputs of the released harness.}
+\caption{The five-family complexity battery across thirteen systems. HOE is in
+bits/symbol (all reported estimates clear the $n\geq48$ reliability floor);
+assembly is LZ phrase density; damage is the mean damage-spreading fraction
+(\NA{} where the system exposes no single array state to perturb); activity is the
+fraction of state changed per step; $E_{\min}$ is the implied Landauer floor in
+attojoules ($10^{-18}$\,J) per step; $D_k$ is effective $4$-gram diversity. Values
+are real outputs of the released harness.}
 \label{tab:battery}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
@@ -265,7 +312,6 @@ Tierra           & $0.069$  & $0.394$ & $0.042$ & $0.034$ & $3.30$ & $5225.7$ \\
 Lenia            & $-0.071$ & $0.550$ & $0.000$ & $0.001$ & $0.04$ & $2497.0$ \\
 Stringmol        & $-0.921$ & $0.303$ & \NA     & $0.139$ & $0.24$ & $71.2$ \\
 Avida            & $-0.205$ & $0.412$ & $0.032$ & $0.017$ & $1.65$ & $5099.2$ \\
-Xenobots         & $-3.700^{\dagger}$ & $0.714$ & \NA & $0.000$ & $0.00$ & $30.6$ \\
 BFF (Brainfuck)  & $5.196$  & $0.469$ & \NA     & $0.062$ & $2.90$ & $562.5$ \\
 BFF (Forth)      & $2.855$  & $0.245$ & \NA     & $0.001$ & $0.07$ & $380.6$ \\
 \bottomrule
@@ -282,8 +328,9 @@ near-critical and chaotic ones (Rule~30 spreads damage furthest; Conway~3D and
 Rule~110 are intermediate). These axes are computed from dynamics and are nearly
 representation-free. (b) High-order entropy ranks systems almost entirely by
 serialization: the byte-level BFF virtual machines sit at the top and binary
-grids near zero, with the single short-input estimate (Xenobots, $n=35$) flagged
-unreliable. The contrast between (a) and (b) is the paper's main point.}
+grids near zero. All thirteen reported systems clear the $n\geq48$ reliability
+floor (green); Xenobots was excluded precisely because its $35$-symbol snapshot
+does not. The contrast between (a) and (b) is the paper's main point.}
 \label{fig:battery}
 \end{figure}
 
@@ -313,12 +360,16 @@ are meaningful \emph{within} a representation---comparing two BFF variants, or t
 binary CAs---but comparing across representations is comparing encodings.
 
 \subsection{Reliability is not optional}
-Only one estimate in the table is flagged unreliable: Xenobots' high-order
-entropy, computed from a $35$-symbol snapshot below the compression floor. Its
-$-3.7$ bits/symbol is a compression artifact, not a structural fact. Reporting it
-without the flag---as a naive pipeline would---would place Xenobots at the bottom
-of any HOE ranking for purely numerical reasons. The reliability flag is what lets
-the reader discount it.
+Every estimate in Table~\ref{tab:battery} clears the compression-reliability
+floor ($n\geq48$ symbols), but that is only because the floor told us which
+system to leave out. Xenobots, in its default configuration, serializes to just
+$35$ symbols and yields a high-order entropy of $-3.7$ bits/symbol---a value that
+is a compression artifact, not a structural fact, and that would place Xenobots at
+the bottom of any naive HOE ranking for purely numerical reasons. A pipeline
+without an explicit reliability flag would report that number with the same
+confidence as the rest. We therefore treat the flag not as decoration but as the
+gate that decides whether a measurement is admissible at all; a fairer Xenobots
+result awaits a higher-resolution morphology snapshot.
 
 \section{Discussion}
 
@@ -346,8 +397,9 @@ light, a feature rather than a technicality.
 
 \subsection{Why a single repository matters}
 Because every system is behind one interface with an audited faithfulness rating,
-the battery is reproducible and extensible: adding a sixth family, or a fifteenth
-system, is a matter of one function or one registry entry. This is the practical
+the battery is reproducible and extensible: adding a sixth family, or a
+fourteenth system (Xenobots, once its state is sampled above the reliability
+floor), is a matter of one function or one registry entry. This is the practical
 payoff of an ``encyclopedia'' approach to artificial life---not that any one
 number is canonical, but that the same instruments can be pointed at every system
 under identical conditions.
@@ -357,9 +409,9 @@ under identical conditions.
 We report measurements at modest scale (default configurations, $30$-step damage
 horizons, $50$-step snapshots), chosen so the full battery runs in under a minute;
 larger horizons would sharpen the dynamics plane but not change its structure.
-Damage spreading is reported \NA{} for the four systems whose state lives in
-Python objects rather than a single array (Stringmol, Xenobots, both BFF
-variants); extending the perturbation hook to those systems is the obvious next
+Damage spreading is reported \NA{} for the three systems whose state lives in
+Python objects rather than a single array (Stringmol and both BFF variants);
+extending the perturbation hook to those systems is the obvious next
 step and would let us place the BFF soup---the system that motivated this whole
 line of work---on the dynamics plane. The Landauer figure is a charitable lower
 bound, not a measured energy. And faithfulness gaps in a few systems (notably the
@@ -369,7 +421,7 @@ finding, which is about the \emph{kind} of measure rather than its precise value
 
 \section{Conclusion}
 
-Running five complexity measures from five traditions, unchanged, across fourteen
+Running five complexity measures from five traditions, unchanged, across thirteen
 artificial-life systems shows that the measures are not interchangeable and are
 not equally trustworthy across systems. Perturbation-based dynamical measures
 (damage spreading, activity) give a coherent, encoding-free ordering from frozen

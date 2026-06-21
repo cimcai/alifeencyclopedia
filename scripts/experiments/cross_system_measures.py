@@ -24,6 +24,12 @@ from analysis.metrics.complexity_measures import measure_system
 # repo (same classes, same default configs).
 from generate_all_metrics_data import SIMULATIONS
 
+# Systems excluded from the battery for now. Xenobots' default state is far below
+# the compression-reliability floor (n=35 symbols), so its information measures
+# are artifacts rather than signals; we drop it pending a higher-resolution
+# morphology snapshot.
+EXCLUDE = {"xenobots"}
+
 
 def main() -> None:
     out_dir = Path("data/processed/complexity_measures")
@@ -34,6 +40,9 @@ def main() -> None:
     print("Cross-system complexity battery (5 families)")
     print("=" * 78)
     for name, (sim_class, config) in SIMULATIONS.items():
+        if name in EXCLUDE:
+            print(f"\n[{name}] excluded")
+            continue
         print(f"\n[{name}] ...", flush=True)
         result = measure_system(name, sim_class, config)
         row = result.as_row()
