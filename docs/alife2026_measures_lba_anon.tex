@@ -1,0 +1,175 @@
+% ALIFE 2026 Late-Breaking Abstract -- ANONYMIZED variant (2 pages max, excl. refs).
+% Use this version if the LBA track is double-blind. Identical body to
+% alife2026_measures_lba.tex with author, affiliation, email, and the repository
+% URL removed. Before submitting, paste the body into the official ALIFE 2026
+% template (isal/alifeconf style).
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=0.85in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{xcolor}
+\definecolor{linkblue}{HTML}{1A0DAB}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
+
+\captionsetup{labelfont=bf,font=small,labelsep=period}
+\setlength{\parindent}{1em}
+\pagestyle{empty}
+
+\title{\vspace{-2.5em}\textbf{Two Kinds of Complexity Measure in Artificial Life:\\
+A Thirteen-System Battery and a Damage-Spreading Plane}}
+\author{\normalsize Author(s) omitted for double-blind review}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Artificial life proposes many measures of ``emergent complexity,'' but they are
+rarely run side by side on the same systems, and it is rarely made explicit which
+numbers reflect dynamics and which reflect an arbitrary serialization choice. We
+take a faithfulness-checked repository of thirteen ALife systems (cellular automata,
+Lenia, genetic algorithms, Tierra, Avida, Stringmol, BFF) and run a five-family
+battery: high-order entropy, an LZ-based assembly-index proxy, Derrida-style damage
+spreading, a Landauer erasure floor, and effective $k$-gram diversity. The measures
+cleave into two groups. \emph{Dynamics-based} measures (damage spreading, activity)
+sort the suite cleanly from frozen through critical to chaotic and are nearly
+representation-free; Stringmol spreads damage furthest ($0.38$), Rule~30 leads the
+automata, and the BFF soups and a genetic algorithm sit near zero.
+\emph{Representation-sensitive} measures (high-order entropy, assembly, $k$-gram
+diversity) are dominated by how each system writes its state down---byte tapes dwarf
+binary grids for reasons unrelated to behavior. A common-random-numbers control is
+essential: without it, the genetic algorithm shows a spurious damage of $0.035$ that
+is pure RNG noise and collapses to $0.000$ once both trajectories share their
+randomness. We argue cross-system complexity claims should lead with
+perturbation-based dynamics and confine information-theoretic measures to
+within-representation comparisons, always with a reliability floor.
+\end{abstract}
+
+\section{Motivation}
+Comparing a cellular automaton, a digital-organism virtual machine, and a
+continuous field ``on a common complexity scale'' is a recurring promise of
+artificial life. We tested it directly: take a battery of five measures from five
+traditions and apply each, unchanged, to thirteen systems behind one
+\texttt{BaseSimulation} interface, then ask a blunt question---does the number track
+the system's dynamics, or the way we happened to serialize its state? The answer
+splits the measures cleanly in two, and the split is the contribution.
+
+\section{A Five-Family Battery}
+Every system exposes \texttt{step()} and \texttt{get\_state()} and a shared
+serializer that flattens any state into one canonical symbol stream, so no measure
+is hand-tuned. \textbf{(F1) High-order entropy} $H_{\mathrm{HOE}}=H_{\mathrm{Shannon}}-K/n$
+with an overhead-corrected, multi-compressor $K$ and an $n\!\ge\!48$ reliability
+floor. \textbf{(F2) Assembly index}, approximated by LZ78 phrase density as a proxy
+for distinct construction steps with reuse~\cite{marshall2021}. \textbf{(F3) Damage
+spreading}~\cite{derrida1986,langton1990}: perturb one site of a seed-reproducible
+copy and measure the fraction of state that diverges after a fixed horizon, under
+\emph{common random numbers}. \textbf{(F4) Landauer floor}: update activity $\alpha$
+converted to a minimum erasure energy $kT\ln2$ per overwritten bit. \textbf{(F5)
+$k$-gram diversity}: the Hill number $\exp(H)$ over length-4 windows. We added a
+per-system perturbation hook so even the program-soup (BFF) and string-chemistry
+(Stringmol) systems---whose state is a population of programs, not an array---are
+placed on the damage plane.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../data/processed/complexity_measures/cross_system_measures.png}
+\caption{\textbf{Two kinds of measure.} (a)~Dynamics plane: update activity vs.\
+damage-spreading fraction across all thirteen systems. Stringmol spreads damage
+furthest; Rule~30 leads the cellular automata; Langton's Loops, Lenia, Wireworld,
+the BFF soups, and (under common random numbers) the genetic algorithm sit near
+zero. These axes are nearly representation-free. (b)~High-order entropy ranks
+systems almost entirely by serialization: byte-level BFF virtual machines at the
+top, binary grids near zero. All thirteen systems clear the reliability floor.}
+\label{fig:battery}
+\end{figure*}
+
+\section{Dynamics-Based Measures Are Coherent}
+Damage spreading behaves like a property of the systems, not their encodings
+(Fig.~\ref{fig:battery}a, Table~\ref{tab:rows}). Rule~30, the canonical chaotic
+automaton, spreads a single-cell flip furthest among the CAs ($0.23$); Rule~110 sits
+lower ($0.08$) despite the \emph{highest} activity ($0.69$)---the ``busy'' vs.\
+``sensitive'' dissociation predicted at the edge of chaos. The strongest
+damage-spreader in the whole suite is Stringmol ($0.38$): in an artificial
+chemistry, altering one symbol changes which reactions fire and the effect cascades.
+Langton's Loops and Lenia are frozen ($\approx\!0$); Wireworld is busy
+($\alpha\!=\!0.51$) but barely propagates damage ($0.001$) because electrons run
+along fixed wires. The BFF soups spread almost no damage ($0.001$--$0.002$) at this
+scale---the expected signature of a soup with no emergent replicators yet.
+
+\begin{table}[t]
+\centering
+\caption{Selected rows. Damage and activity are dynamics-based; HOE
+(bits/symbol) is representation-sensitive. Full $13\times5$ table in the
+accompanying report.}
+\label{tab:rows}
+\small
+\begin{tabular}{lrrr}
+\toprule
+System & Damage & Activity & HOE \\
+\midrule
+Stringmol         & $0.384$ & $0.139$ & $-0.92$ \\
+Rule 30           & $0.230$ & $0.479$ & $-1.83$ \\
+Rule 110          & $0.080$ & $0.686$ & $-1.09$ \\
+BFF (Brainfuck)   & $0.002$ & $0.062$ & $\;\;5.20$ \\
+Genetic algorithm & $0.000$ & $0.413$ & $\;\;0.06$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{An Artifact Caught by Common Random Numbers}
+The genetic algorithm reads damage $=0.000$, and this is where the
+common-random-numbers control earns its keep. A naive protocol---independent random
+draws for the perturbed and unperturbed copies---reports $0.035$ for the same
+system. That number is pure RNG noise: two stochastic trajectories diverge merely
+because they sample different random numbers, which masquerades as damage. Once both
+copies replay the identical stochastic stream and differ \emph{only} by the
+perturbed gene, selection washes the single gene out and the divergence is
+$0.000$. The same correction brings Tierra ($0.042\!\to\!0.013$) and Avida
+($0.032\!\to\!0.019$) down. Any damage-spreading study on a stochastic ALife system
+that omits this control is measuring its random-number generator.
+
+\section{Representation Sensitivity}
+High-order entropy, assembly density, and $k$-gram diversity tell a less
+trustworthy cross-system story (Fig.~\ref{fig:battery}b). BFF-Brainfuck reports
+HOE\,$=5.2$ bits/symbol, two orders of magnitude above any grid automaton---not
+because it is ``more alive'' but because its state is a byte tape over a large
+alphabet while Conway is a binary grid. The same effect inflates $k$-gram diversity
+for byte- and float-valued systems (thousands of effective 4-grams) over the binary
+CAs (single digits). These numbers are meaningful \emph{within} a representation but
+not across encodings.
+
+\section{Takeaway}
+A good cross-system complexity claim in artificial life is one built on what a
+system \emph{does} under perturbation, not on how its state is encoded. Lead with
+perturbation-based dynamical measures (damage spreading first), treat
+information- and construction-based measures as within-representation statistics,
+and always carry a reliability floor and a common-random-numbers control. Code,
+data, and the full report are available in a public repository (URL withheld for
+double-blind review).
+
+\small
+\begin{thebibliography}{9}
+\bibitem{derrida1986} Derrida, B., \& Pomeau, Y.\ (1986). Random networks of
+automata: a simple annealed approximation. \textit{Europhys.\ Lett.}, 1(2), 45--49.
+\bibitem{langton1990} Langton, C.\,G.\ (1990). Computation at the edge of chaos.
+\textit{Physica D}, 42(1--3), 12--37.
+\bibitem{marshall2021} Marshall, S.\,M., et al.\ (2021). Identifying molecules as
+biosignatures with assembly theory and mass spectrometry. \textit{Nat.\ Commun.},
+12, 3033.
+\bibitem{landauer1961} Landauer, R.\ (1961). Irreversibility and heat generation in
+the computing process. \textit{IBM J.\ Res.\ Dev.}, 5(3), 183--191.
+\bibitem{bff2024} Ag\"uera y Arcas, B., et al.\ (2024). Computational Life: How
+Well-formed, Self-replicating Programs Emerge from Simple Interaction.
+\textit{arXiv:2406.19108}.
+\end{thebibliography}
+
+\end{document}

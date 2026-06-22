@@ -184,4 +184,5 @@ data/processed/snapshots/*
 !docs/measures_of_complexity.pdf
 # Compiled ALIFE late-breaking abstract (measures battery)
 !docs/alife2026_measures_lba.pdf
+!docs/alife2026_measures_lba_anon.pdf
 
