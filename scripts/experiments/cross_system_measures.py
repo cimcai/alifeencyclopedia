@@ -44,7 +44,7 @@ def main() -> None:
             print(f"\n[{name}] excluded")
             continue
         print(f"\n[{name}] ...", flush=True)
-        result = measure_system(name, sim_class, config)
+        result = measure_system(name, sim_class, config, replicates=5)
         row = result.as_row()
         rows.append(row)
         ds = row["damage_spreading"]

@@ -356,6 +356,7 @@ class SystemMeasures:
     assembly_phrases: Optional[int] = None
     # Family 3
     damage_spreading: Optional[float] = None
+    damage_spreading_std: Optional[float] = None
     damage_spreading_note: Optional[str] = None
     # Family 4
     activity: Optional[float] = None
@@ -412,6 +413,7 @@ def measure_system(
         replicates=replicates, base_seed=base_seed,
     )
     result.damage_spreading = f3.get("damage_spreading")
+    result.damage_spreading_std = f3.get("damage_spreading_std")
     if result.damage_spreading is None:
         result.damage_spreading_note = f3.get("reason")
 
