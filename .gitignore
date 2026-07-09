@@ -185,4 +185,6 @@ data/processed/snapshots/*
 # Compiled ALIFE late-breaking abstract (measures battery)
 !docs/alife2026_measures_lba.pdf
 !docs/alife2026_measures_lba_anon.pdf
+# Compiled encyclopedia monograph
+!docs/alife_encyclopedia.pdf
 

@@ -1,0 +1,1031 @@
+\documentclass[11pt]{article}
+
+% --- Encoding & fonts (Latin Modern serif body, sans-serif headings) ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% --- Math, graphics, tables, floats ---
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{pifont}
+
+% --- Page geometry & running head (preprint style) ---
+\usepackage[letterpaper,margin=1in,headheight=14pt,headsep=18pt]{geometry}
+\usepackage{fancyhdr}
+
+\definecolor{linkblue}{HTML}{1A0DAB}
+\definecolor{starcolor}{HTML}{C8901A}
+\definecolor{panelgray}{HTML}{F2F2F2}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
+
+% --- Caption styling ---
+\captionsetup{labelfont=bf,font=small,labelsep=period}
+
+% --- Sans-serif bold section headings (kernel-only, no titlesec dependency) ---
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-3.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus.2ex}%
+  {\normalfont\Large\sffamily\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}%
+  {\normalfont\large\sffamily\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-3.25ex\@plus -1ex \@minus -.2ex}{1.0ex \@plus .2ex}%
+  {\normalfont\normalsize\sffamily\bfseries}}
+\makeatother
+
+% --- Running header / footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\sffamily\footnotesize\scshape An Encyclopedia of Artificial Life Systems}
+\fancyhead[R]{\sffamily\footnotesize \thepage}
+\fancyfoot[C]{}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\thepage}%
+}
+
+% --- Keywords ---
+\providecommand{\keywords}[1]{%
+  \vspace{0.8em}\noindent{\sffamily\bfseries Keywords:}\enspace
+  \begingroup\def\and{\,\textperiodcentered\,}#1\endgroup}
+
+\newcommand{\NA}{\textcolor{gray}{N/A}}
+
+% --- Fidelity stars (1--5) ---
+\newcommand{\stars}[1]{\textcolor{starcolor}{%
+  \ifcase#1 \or\ding{72}\ding{73}\ding{73}\ding{73}\ding{73}%
+  \or\ding{72}\ding{72}\ding{73}\ding{73}\ding{73}%
+  \or\ding{72}\ding{72}\ding{72}\ding{73}\ding{73}%
+  \or\ding{72}\ding{72}\ding{72}\ding{72}\ding{73}%
+  \or\ding{72}\ding{72}\ding{72}\ding{72}\ding{72}\fi}}
+
+% --- Per-system fact line: {family}{origin}{fidelity int} ---
+\newcommand{\factline}[3]{%
+  \par\smallskip\noindent
+  {\small\sffamily\textbf{Family:}~#1 \quad\ding{110}\quad
+   \textbf{Origin:}~#2 \quad\ding{110}\quad
+   \textbf{Fidelity:}~\stars{#3}}\par\smallskip}
+
+% --- Per-system profile line (battery values) ---
+\newcommand{\profile}[1]{%
+  \par\smallskip\noindent
+  \colorbox{panelgray}{\parbox{0.98\columnwidth}{\small\sffamily
+   \textbf{Complexity profile.}~#1}}\par\smallskip}
+
+\title{\sffamily\bfseries An Encyclopedia of Artificial Life Systems\\[4pt]
+  {\large\mdseries Fifteen Models, Their Faithful Implementation, and a
+  Five-Family Complexity Battery}}
+\author{Joel Dietz\\[2pt]
+  \normalsize California Institute of Machine Consciousness}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent
+Artificial life is a scattered discipline: its canonical systems---cellular
+automata, digital-organism virtual machines, artificial chemistries, continuous
+fields, evolving populations---were introduced across five decades in different
+communities, described in incompatible vocabularies, and are rarely studied side
+by side under a common instrument. This monograph is an attempt at consolidation.
+We take a single, open, faithfulness-checked repository that implements fifteen of
+these systems behind one interface and give each a uniform reference
+entry---origin, update rule, an honest account of what our implementation captures
+and what it simplifies, a representative snapshot, and a quantitative complexity
+profile. The profiles come from a deliberately heterogeneous battery of five
+measures, one from each of five intellectual traditions: information-theoretic
+high-order entropy, an assembly-index-style construction cost, Derrida-style
+damage spreading, the Landauer erasure floor implied by update activity, and an
+effective $k$-gram diversity. Running all five, unchanged, across the suite yields
+a methodological finding that organizes the whole collection: the two
+\emph{dynamics-based} measures (damage spreading and activity) sort the systems
+into a coherent, encoding-independent ordering from frozen through critical to
+chaotic, whereas the three \emph{representation-sensitive} measures are dominated
+by how each system happens to serialize its state and are meaningful only within a
+fixed representation. The result is both a working reference to the systems
+themselves and a critical guide to how their complexity can---and cannot---be
+measured. The battery, harness, and every implementation are released so each
+entry can be regenerated, corrected, and extended.
+\end{abstract}
+
+\keywords{artificial life \and emergent complexity \and cellular automata \and
+digital evolution \and artificial chemistry \and damage spreading \and
+high-order entropy \and assembly theory}
+
+\tableofcontents
+\clearpage
+
+% ======================================================================
+\part*{Part I\quad The Framework}
+\addcontentsline{toc}{section}{Part I. The Framework}
+% ======================================================================
+
+\section{Why an Encyclopedia}
+\label{sec:why}
+
+A recurring promise of artificial life is that we can \emph{measure} the
+complexity a system generates and thereby compare wildly different systems---a
+cellular automaton, a digital-organism virtual machine, a continuous field---on a
+common scale. The literature offers many candidate measures; Lloyd's well-known
+survey lists dozens~\cite{lloyd2001}. Yet the systems themselves are just as
+scattered as the measures. Conway's Game of Life (1970), Langton's self-reproducing
+loops (1984), Ray's Tierra (1991), Chan's Lenia (2019), and the BFF program soup
+(2024) were introduced half a century apart, in different communities, with
+different notation and different notions of what ``counts'' as life. A newcomer who
+wants to understand the field must reconstruct it from primary sources scattered
+across five decades.
+
+This monograph is an attempt at consolidation with a specific discipline attached.
+We implement fifteen canonical systems behind a single interface, document how
+faithfully each implementation matches its source, and then point the same battery
+of complexity measures at all of them under identical conditions. Two things fall
+out. First, a genuine \emph{reference}: each system gets a uniform entry
+(Part~\ref{sec:catalogue}) that a newcomer can read in isolation. Second, a
+\emph{critical} result about measurement itself. When we put a number next to each
+system, does the number track something we recognize as the system's dynamics, or
+does it mostly track an arbitrary encoding decision? The answer, developed in
+Part~\ref{sec:battery} and used to interpret every entry, is that it depends
+sharply on which measure you choose---and that most cross-system complexity claims
+in the literature lean on exactly the measures that are least able to bear the
+weight.
+
+We are not proposing a new ``master'' measure of complexity. The contribution is
+the opposite: an empirical, faithfulness-checked guide to what a representative
+sample of artificial-life systems \emph{are}, and to what the standard instruments
+actually report when applied to them uniformly.
+
+\section{A Unified, Faithfulness-Checked Testbed}
+\label{sec:testbed}
+
+Every system implements a common \texttt{BaseSimulation} interface exposing
+\texttt{step()} (advance the dynamics one tick), \texttt{get\_state()} (return the
+current state in its native form), and \texttt{get\_state\_entropy()}. A shared
+serializer flattens any state---a grid, a byte tape, a population of genomes, a set
+of continuous agent positions---into a single canonical symbol stream. This is what
+makes a uniform battery possible at all: every static measure consumes the symbol
+stream, and every dynamic measure drives the \texttt{step}/\texttt{get\_state} loop,
+so no measure is hand-tuned to a particular system. A single per-system
+\emph{perturbation hook} (\texttt{perturb()}) specifies the smallest natural
+single-site change for each state type (flip one grid cell; flip one instruction in
+one program; mutate one symbol of one molecule); everything downstream of the hook
+is held fixed across all systems.
+
+Implementation fidelity to the source papers has been separately audited and is
+reported with each entry on a five-star scale, summarized in
+Table~\ref{tab:fidelity}. Fidelity ranges from high (Conway, Rule~30/110, Wireworld,
+BFF) to partial (Langton's Loops, whose full $219$-entry transition table is only
+approximated) to frankly conceptual (Xenobots, a simplified stand-in for the
+biological original). We flag this everywhere because a faithfulness gap is itself a
+confound for any complexity number: a measure computed on an unfaithful
+implementation describes the implementation, not the system it is named after.
+
+\begin{table}[H]
+\centering
+\small
+\caption{The fifteen-system suite, grouped by family, with the audited
+implementation fidelity (five-star scale) and the canonical state size $n$
+(number of symbols in the serialized snapshot) used for the static measures.
+Two systems sit outside the quantitative battery: Boids (continuous agent state,
+not serialized for the static measures) and Xenobots (its $35$-symbol snapshot
+falls below the compression-reliability floor).}
+\label{tab:fidelity}
+\begin{tabular}{@{}llcr@{}}
+\toprule
+\textbf{Family} & \textbf{System} & \textbf{Fidelity} & \textbf{$n$ (symbols)} \\
+\midrule
+Discrete CA        & Conway's Game of Life (2D) & \stars{5} & 2{,}500 \\
+                   & Conway's Game of Life (3D) & \stars{4} & 8{,}000 \\
+                   & Rule 30                    & \stars{5} & 100 \\
+                   & Rule 110                   & \stars{5} & 100 \\
+                   & Langton's Loops            & \stars{3} & 2{,}500 \\
+                   & Wireworld                  & \stars{5} & 2{,}500 \\
+Continuous CA      & Lenia                      & \stars{4} & 2{,}500 \\
+Agent-based        & Boids                      & \stars{4} & \NA \\
+Evolutionary       & Genetic algorithm          & \stars{4} & 483 \\
+Virtual machine    & Tierra                     & \stars{4} & 5{,}503 \\
+                   & Avida                      & \stars{4} & 5{,}116 \\
+Artificial chem.   & Stringmol                  & \stars{3} & 274 \\
+Program soup       & BFF (Brainfuck)            & \stars{5} & 2{,}073 \\
+                   & BFF (Forth)                & \stars{5} & 4{,}017 \\
+Morphological      & Xenobots                   & \stars{1} & 35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Five Families of Measures}
+\label{sec:families}
+
+We deliberately draw one measure from each of five traditions. For each we give the
+definition, what it is meant to capture, and how we operationalize it on the shared
+interface. The same five numbers appear in the complexity profile of every entry in
+Part~\ref{sec:catalogue}.
+
+\subsection{Family 1 --- Information: high-order entropy density}
+High-order entropy is $H_{\text{HOE}}(x)=H_{\text{Shannon}}(x)-K(x)/n$, the Shannon
+entropy of the state minus a normalized, compression-based estimate of its
+Kolmogorov complexity~\cite{aguerayarcas2024,kolmogorov1965}. It is intended to
+isolate structure that comes from relations between tokens rather than from
+i.i.d.\ sampling. Because $K/n$ can exceed $H_{\text{Shannon}}$, the quantity is an
+entropy--compression \emph{residual} rather than an entropy: a reliable negative
+value means the state is \emph{more compressible than its symbol distribution alone
+implies}, not that it has negative information content. We compute it on the
+canonical stream with overhead-corrected, best-of-many-compressor $K$ estimation,
+and attach a \emph{reliability} flag: below $48$ symbols the compressor cannot reach
+the i.i.d.\ bound and a near-zero (or wildly negative) value is a measurement
+artifact rather than a structural statement.
+
+\subsection{Family 2 --- Construction: assembly-index density}
+Assembly theory measures the number of distinct construction steps, with reuse,
+required to build an object, and proposes this as a signature of selection and
+emergence~\cite{marshall2021}. We stress up front that we do \emph{not} compute the
+assembly index: the true index counts shared sub-objects in a construction graph and
+is defined on physical construction histories, whereas we use the number of
+Lempel--Ziv (LZ78) phrases in the canonical stream as a cheap, sequence-level
+\emph{proxy} for ``distinct building blocks with reuse,'' reported as a density
+$a/n$~\cite{lempelziv1978}. It captures sequential reuse only and is itself
+representation-sensitive; we use it to represent the construction-cost
+\emph{family}, not as a faithful assembly index.
+
+\subsection{Family 3 --- Dynamics: damage spreading}
+Damage spreading is the Derrida diagnostic for the ordered/chaotic
+transition~\cite{derrida1986,langton1990}: perturb a single site and measure how far
+the perturbation has propagated after a fixed horizon. We build two copies of a
+system from the same seed, verify they are bit-identical after a short burn-in (a
+reproducibility gate; systems not reproducible from a seed are reported \NA), apply
+the minimal single-site perturbation to one copy through the per-system hook, run
+both for $30$ steps under \emph{common random numbers}---both copies reseeded
+identically before the horizon, so for stochastic systems the only difference between
+the trajectories is the perturbation itself---and report the fraction of canonical
+symbols that differ, as a mean\,$\pm$\,SD over five seeds. This is the \emph{least}
+representation-sensitive measure in the battery: it depends on the perturbation
+operator and distance metric but not on the arbitrary serialization, and it is a
+property of the dynamics rather than the encoding. The common-random-numbers control
+matters: without it a stochastic system's two trajectories diverge merely because
+they draw different random numbers, which would masquerade as damage.
+
+\subsection{Family 4 --- Thermodynamics: Landauer erasure floor}
+Landauer's principle sets a minimum dissipation of $kT\ln 2$ per erased
+bit~\cite{landauer1961}. We measure update activity $\alpha$, the mean fraction of
+canonical symbols that change per step, and convert the changed symbols into a
+lower-bound dissipation $E_{\min}=(\text{changed symbols})\cdot
+\log_2(\text{alphabet})\cdot kT\ln 2$ joules per step at $T=300$\,K, under the
+charitable assumption that every overwrite is logically irreversible. Both $\alpha$
+(dimensionless) and $E_{\min}$ (joules/step, reported in attojoules) are given.
+
+\subsection{Family 5 --- Evolution: effective $k$-gram diversity}
+As a representation-level proxy for population/genotypic diversity we report the Hill
+number of order $1$, $\exp(H)$, over the distribution of length-$k$ windows ($k=4$)
+in the canonical stream---the effective number of distinct local
+patterns~\cite{bedau1998}. For sequence systems this tracks genotype diversity; for
+grids it tracks spatial-pattern diversity, so its meaning is explicitly
+system-class dependent.
+
+\section{What the Battery Reveals}
+\label{sec:battery}
+
+Table~\ref{tab:battery} is the full $13\times5$ battery over the thirteen systems
+that clear the reliability floor. Figures~\ref{fig:heatmap} and~\ref{fig:battery}
+summarize it. The central finding organizes the entire catalogue that follows.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{The five-family complexity battery across the thirteen battery-eligible
+systems. HOE is in bits/symbol (an entropy--compression residual; all estimates
+clear the $n\geq48$ reliability floor); assembly is LZ phrase density; damage is the
+damage-spreading fraction (mean\,$\pm$\,SD over five seeds, common random numbers);
+activity is the fraction of state changed per step; $E_{\min}$ is the implied
+Landauer floor in attojoules ($10^{-18}$\,J) per step; $D_k$ is effective $4$-gram
+diversity. Values are real outputs of the released harness.}
+\label{tab:battery}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{System} & \textbf{HOE} & \textbf{Assembly} & \textbf{Damage} & \textbf{Activity} & \textbf{$E_{\min}$ (aJ)} & \textbf{$D_k$} \\
+\midrule
+Conway 2D        & $-0.252$ & $0.087$ & $0.051{\pm}0.043$ & $0.163$ & $1.17$ & $3.9$ \\
+Conway 3D        & $-0.079$ & $0.042$ & $0.111{\pm}0.033$ & $0.176$ & $4.03$ & $1.9$ \\
+Rule 30          & $-1.829$ & $0.280$ & $0.216{\pm}0.036$ & $0.479$ & $0.14$ & $14.3$ \\
+Rule 110         & $-1.094$ & $0.280$ & $0.058{\pm}0.044$ & $0.686$ & $0.20$ & $9.6$ \\
+Langton's Loops  & $-0.034$ & $0.032$ & $0.000{\pm}0.000$ & $0.000$ & $0.00$ & $1.1$ \\
+Wireworld        & $-0.294$ & $0.227$ & $0.002{\pm}0.002$ & $0.511$ & $7.33$ & $224.3$ \\
+Genetic algorithm& $0.063$  & $0.089$ & $0.000{\pm}0.000$ & $0.413$ & $1.72$ & $1.8$ \\
+Tierra           & $0.069$  & $0.394$ & $0.013{\pm}0.016$ & $0.034$ & $3.30$ & $5225.7$ \\
+Lenia            & $-0.071$ & $0.550$ & $0.000{\pm}0.000$ & $0.001$ & $0.04$ & $2497.0$ \\
+Stringmol        & $-0.921$ & $0.303$ & $0.448{\pm}0.329$ & $0.139$ & $0.24$ & $71.2$ \\
+Avida            & $-0.205$ & $0.412$ & $0.049{\pm}0.046$ & $0.017$ & $1.65$ & $5099.2$ \\
+BFF (Brainfuck)  & $5.196$  & $0.469$ & $0.002{\pm}0.000$ & $0.062$ & $2.90$ & $562.5$ \\
+BFF (Forth)      & $2.855$  & $0.245$ & $0.001{\pm}0.000$ & $0.001$ & $0.07$ & $380.6$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\columnwidth]{../data/processed/complexity_measures/battery_heatmap.png}
+\caption{\textbf{The full battery at a glance.} Every cell shows the real measured
+value; colour encodes each system's rank \emph{within a column} (a per-measure
+z-score), so the two families are directly comparable despite living on different
+scales. The representation-sensitive block (left of the divider: HOE, assembly,
+diversity) lights up the byte- and float-valued systems (BFF, Tierra, Avida, Lenia);
+the dynamics block (right: damage, activity) lights up a different set (Stringmol,
+Rule~30/110), and the two patterns do not coincide. Rows are sorted by damage
+spreading.}
+\label{fig:heatmap}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../data/processed/complexity_measures/cross_system_measures.png}
+\caption{\textbf{Two kinds of measure.} (a) The dynamics plane (update activity vs.\
+damage-spreading fraction) for all thirteen systems separates frozen systems
+(Langton's Loops, Lenia, Wireworld, the BFF soups, and---under common random
+numbers---the genetic algorithm) from the sensitive ones, with Stringmol spreading
+damage furthest and Rule~30 leading the cellular automata. Points are
+mean\,$\pm$\,SD over five seeds; the inset zooms the crowded near-origin cluster.
+(b) High-order entropy ranks systems almost entirely by serialization: byte-level
+BFF virtual machines sit at the top and binary grids near zero. All thirteen clear
+the $n\geq48$ reliability floor; Xenobots was excluded precisely because its
+$35$-symbol snapshot does not.}
+\label{fig:battery}
+\end{figure}
+
+\subsection{The dynamics-based measures are coherent across systems}
+Damage spreading and activity behave like properties of the systems, not of their
+encodings. Among the cellular automata, Rule~30---the canonical chaotic
+automaton---spreads a single-cell perturbation furthest ($0.22{\pm}0.04$); Rule~110,
+capable of complex but more localized propagation, sits lower ($0.06{\pm}0.04$)
+despite the \emph{highest} raw activity ($0.69$), exactly the dissociation between
+``busy'' and ``sensitive'' that the edge-of-chaos literature predicts. Langton's
+Loops and Lenia are effectively frozen on this horizon (damage $0.000$), and
+Wireworld is busy ($\alpha=0.51$) but barely propagates damage ($0.002$). The
+strongest damage-spreader in the entire suite is not a cellular automaton at all but
+\textbf{Stringmol} (median $0.40$, IQR $[0.23,0.69]$; mean $0.448{\pm}0.329$),
+though the wide IQR marks it as the most seed-sensitive reading in the table. The
+\textbf{genetic algorithm} reads exactly $0.000{\pm}0.000$, and this is precisely
+where the common-random-numbers control earns its keep: on five matched seeds a naive
+protocol reported a spurious $0.035{\pm}0.004$ for the same system, pure RNG noise
+that vanishes once both trajectories share their randomness and selection washes the
+single perturbed gene out.
+
+\subsection{The representation-sensitive measures are dominated by encoding}
+High-order entropy, assembly density, and $k$-gram diversity tell a different and
+less trustworthy story. BFF in Brainfuck reports a high-order entropy of $5.2$
+bits/symbol---separated by several bits/symbol from every binary-grid automaton,
+whose residuals are small and often negative---not because it is ``more alive'' but
+because its state is a byte tape over a large alphabet, while Conway is a binary
+grid. The same effect inflates $k$-gram diversity for the byte- and float-valued
+systems (Tierra, Avida, Lenia: thousands of effective $4$-grams) relative to the
+binary CAs (single digits). These numbers are meaningful \emph{within} a
+representation---comparing two BFF variants, or two binary CAs---but comparing across
+representations is comparing encodings. Every complexity profile in
+Part~\ref{sec:catalogue} should be read with this split in mind: the damage and
+activity figures are cross-system signals; the HOE, assembly, and diversity figures
+are within-representation descriptors.
+
+\clearpage
+% ======================================================================
+\part*{Part II\quad The Catalogue of Systems}
+\addcontentsline{toc}{section}{Part II. The Catalogue of Systems}
+% ======================================================================
+
+\section*{}
+\label{sec:catalogue}
+\noindent
+Each entry below can be read on its own. It opens with a fact line (family, origin,
+audited fidelity), then describes what the system is and how it updates, how our
+implementation matches or simplifies the original, and what its complexity profile
+says---always distinguishing the cross-system dynamics figures (damage, activity)
+from the within-representation descriptors (HOE, assembly, diversity). Snapshots are
+real states of our default configurations; where a configuration does not reproduce
+the system's iconic behaviour, we say so rather than staging it.
+
+% ----------------------------------------------------------------------
+\section{Discrete Cellular Automata}
+\label{sec:catalogue-ca}
+% ----------------------------------------------------------------------
+
+\subsection{Conway's Game of Life (2D)}
+\factline{Discrete cellular automaton}{J.\,H. Conway, 1970~\cite{conway1970}}{5}
+The archetypal cellular automaton and the system that made ``emergence'' a
+household word among computer scientists. Cells on a square lattice are alive or
+dead; at each synchronous tick a live cell survives iff it has two or three live
+Moore neighbours and a dead cell is born iff it has exactly three, the famous
+\emph{B3/S23} rule. From these two clauses arise a whole zoo of structures: still
+lifes, oscillators, the gliding spaceships that carry information across the grid,
+and glider guns that emit them periodically. Life is Turing-complete: one can build
+logic gates, memory, and---in principle---a universal computer out of gliders and
+still lifes.
+
+Our implementation is a direct, faithful realization of B3/S23 on a toroidal grid,
+with configurable size and initial density; it is one of the systems we rate at full
+fidelity. Figure~\ref{fig:conway_2d} shows a $100\times100$ grid after $500$ steps
+from a random $30\%$-density start: the initial soup has settled into a sparse
+population of stable and oscillating debris with the occasional glider, the
+characteristic ``ash'' that random Life relaxes into.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\columnwidth]{encyclopedia_figures/conway_2d.png}
+\caption{Conway's Game of Life, $100\times100$, $500$ steps from a random start.
+Black cells are alive. The random soup has relaxed into stable and oscillating
+``ash.''}
+\label{fig:conway_2d}
+\end{figure}
+
+\profile{HOE $-0.25$ bits/sym, assembly $0.087$, $D_k=3.9$ (binary grid: small
+alphabet keeps all three representation-sensitive descriptors low). Damage
+$0.051{\pm}0.043$ and activity $0.16$ place it just above the frozen floor---one
+flipped cell occasionally seeds a glider or perturbs an oscillator, but most of the
+grid is quiescent debris, so damage stays local.}
+
+\subsection{Conway's Game of Life (3D)}
+\factline{Discrete cellular automaton}{Generalization of Conway (1970)}{4}
+The three-dimensional generalization replaces the square lattice with a cubic one
+and the Moore neighbourhood with its $26$-cell 3D analogue. Because there is no
+single canonical 3D Life rule---the survival and birth thresholds must be retuned so
+that the analogue of B3/S23 neither explodes nor dies out---we treat the survival
+and birth intervals as configurable parameters, which is why we rate 3D Life at four
+rather than five stars: it faithfully realizes a family of 3D life-like rules rather
+than one blessed original. Figure~\ref{fig:conway_3d} shows live voxels in a
+$30^3$ volume.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\columnwidth]{encyclopedia_figures/conway_3d.png}
+\caption{Conway's Game of Life in 3D: live voxels in a $30\times30\times30$ volume.}
+\label{fig:conway_3d}
+\end{figure}
+
+\profile{HOE $-0.079$, assembly $0.042$, $D_k=1.9$ (a binary lattice, so the
+representation-sensitive descriptors are again small; the larger $n=8000$ pushes the
+Landauer floor to $4.03$\,aJ). Damage $0.111{\pm}0.033$ is the highest among the
+CAs: the extra spatial dimension gives a perturbation more neighbours to propagate
+into.}
+
+\subsection{Rule 30}
+\factline{Elementary 1D cellular automaton}{S. Wolfram, 1983/2002~\cite{wolfram2002}}{5}
+The most famous of Wolfram's $256$ elementary rules: a one-dimensional binary
+automaton in which a cell's next value is a fixed Boolean function
+($00011110_2=30$) of itself and its two neighbours. From a single live cell it
+generates the iconic asymmetric triangle whose interior is, by every practical
+test, random---so much so that Rule~30 was used as the random-number generator in
+\emph{Mathematica}. It is the textbook demonstration that deterministic, local,
+trivially simple rules can manufacture apparent randomness (Wolfram's ``class~3''
+behaviour). Figure~\ref{fig:rule30} shows the space-time diagram (time flowing
+downward) from both a single seed and a random row.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\columnwidth]{encyclopedia_figures/rule30.png}
+\caption{Rule 30 space-time diagrams (time downward). Left: the iconic
+single-cell seed, producing the self-similar left edge and chaotic interior.
+Right: a random initial row.}
+\label{fig:rule30}
+\end{figure}
+
+\profile{Damage $0.216{\pm}0.036$ is the highest of any cellular automaton and
+second only to Stringmol in the whole suite---the canonical chaotic CA behaves
+chaotically under perturbation, exactly as its reputation demands. Its HOE of
+$-1.83$ is the most negative reliable residual in the table: the chaotic row is
+statistically near-uniform (high Shannon entropy) yet the deterministic rule makes
+it more compressible than i.i.d., a textbook entropy--compression gap. A robustness
+aside: Rule~30's \emph{positionwise} damage is large while its distributional
+damage is near zero, because a flip scrambles \emph{which} cells are on without
+changing \emph{how many}.}
+
+\subsection{Rule 110}
+\factline{Elementary 1D cellular automaton}{S. Wolfram / M. Cook, 2004~\cite{wolfram2002,cook2004}}{5}
+The elementary rule that is provably Turing-complete. Rule~110 sits at Wolfram's
+``class~4'': it supports localized, persistent structures (gliders) travelling
+against a periodic background, and Matthew Cook proved that collisions between these
+gliders can emulate a cyclic tag system, hence universal
+computation~\cite{cook2004}. It is the smallest known universal cellular automaton
+and a centerpiece of the ``edge of chaos'' story: complex, computation-supporting
+behaviour living between the frozen and the chaotic. Our implementation is the
+faithful elementary rule; Figure~\ref{fig:rule110} shows the characteristic mixture
+of periodic background and interacting gliders.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\columnwidth]{encyclopedia_figures/rule110.png}
+\caption{Rule 110 space-time diagrams (time downward). The periodic background is
+punctuated by glider-like structures whose collisions are, in principle, universal.}
+\label{fig:rule110}
+\end{figure}
+
+\profile{Damage $0.058{\pm}0.044$ is markedly \emph{lower} than Rule~30 despite the
+\emph{highest} raw activity in the suite ($\alpha=0.69$): Rule~110 is extremely busy
+but its structure is localized, so a single flip usually perturbs one glider rather
+than the whole lattice. This ``busy but not sensitive'' signature is the
+edge-of-chaos regime made quantitative, and it is the cleanest illustration in the
+battery of why activity and damage must be read together.}
+
+\subsection{Langton's Loops}
+\factline{Self-reproducing cellular automaton}{C.\,G. Langton, 1984~\cite{langton1984}}{3}
+The first CA self-replicator simple enough to be studied in detail. Building on von
+Neumann's and Codd's universal constructors, Langton stripped the requirement of
+universal construction and exhibited an eight-state, five-neighbour automaton in
+which a small loop of ``genetic'' instructions extends an arm, copies its own
+description into it, and pinches off a daughter loop---which then reproduces in turn,
+tiling the plane with a growing colony whose interior loops, hemmed in by their
+offspring, die and leave a coral-like structure. It is a landmark demonstration that
+self-reproduction needs neither biochemistry nor universal construction, only the
+right local rules.
+
+This is the one system we flag at only three stars, and honestly so: faithful
+Langton's Loops require the complete $219$-entry transition table from the 1984
+paper, and our implementation currently supplies the eight-state framework with a
+partial rule set. The consequence is visible in Figure~\ref{fig:langton}: the seed
+loop is stable but does \emph{not} complete a full replication cycle under our
+default configuration. We show the real state rather than a staged one; closing the
+rule table is the obvious next improvement.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.46\columnwidth]{encyclopedia_figures/langton_loops.png}
+\caption{Langton's Loops: the seed loop (sheath in blue, core in green) in a
+$100\times100$ grid. Under our partial rule table the loop is stable but does not
+yet complete a replication cycle---an honest reflection of the three-star fidelity.}
+\label{fig:langton}
+\end{figure}
+
+\profile{Damage $0.000{\pm}0.000$ and activity $0.000$: the single non-replicating
+loop is effectively frozen, so both dynamics measures read zero. The HOE
+($-0.034$) and near-zero assembly ($0.032$) reflect a mostly empty, highly
+compressible grid. These numbers describe \emph{our implementation's frozen seed},
+not the full replicating colony---a concrete example of a fidelity gap propagating
+into the complexity profile.}
+
+\subsection{Wireworld}
+\factline{Discrete cellular automaton}{B. Silverman, 1987~\cite{silverman1987}}{5}
+A cellular automaton engineered to simulate digital electronics. Cells are one of
+four states---empty, conductor, electron head, electron tail---and the transition
+rules are almost trivial: an electron head becomes a tail, a tail becomes
+conductor, and a conductor becomes a head iff exactly one or two of its neighbours
+are heads. From these rules one builds diodes, logic gates, clocks, and complete
+circuits; Wireworld has been used to construct a fully functional computer that
+displays the primes. Its charm is that the ``life'' is entirely in the fixed wiring:
+electrons flow deterministically along conductors laid down by the designer. Our
+implementation is faithful to all four transition rules (full fidelity).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\columnwidth]{encyclopedia_figures/wireworld.png}
+\caption{Wireworld after $500$ steps: conductors (yellow) carry electron heads (red)
+and tails (blue) along fixed paths.}
+\label{fig:wireworld}
+\end{figure}
+
+\profile{A revealing pairing: activity is high ($\alpha=0.51$) but damage is tiny
+($0.002{\pm}0.002$). Electrons advance deterministically along fixed wires, so a
+great deal changes each step (busy) yet a single flipped cell rarely alters the
+global circuit behaviour (insensitive). Its four-state alphabet lifts $D_k$ to
+$224$, an order of magnitude above the binary CAs---an alphabet effect, not a
+dynamics effect, and a clean illustration of the representation-sensitivity of
+diversity.}
+
+% ----------------------------------------------------------------------
+\section{Continuous and Agent-Based Systems}
+\label{sec:catalogue-cont}
+% ----------------------------------------------------------------------
+
+\subsection{Lenia}
+\factline{Continuous cellular automaton}{B.\,W.-C. Chan, 2019~\cite{chan2019}}{4}
+Lenia generalizes the Game of Life to continuous states, continuous space, and
+continuous time. A smooth field is convolved with a ring-shaped kernel and passed
+through a smooth growth mapping, and in the continuum limit the discrete gliders of
+Life become smooth, remarkably lifelike ``creatures''---the celebrated
+\emph{Orbium} and its many relatives---that glide, rotate, and interact while
+maintaining a stable body. Lenia has become a favourite substrate for open-ended
+evolution and for searching the space of self-organizing patterns. Our
+implementation supports the growth function, kernel, and multi-channel/multi-species
+extensions (four-star fidelity).
+
+Honesty about the snapshot: the iconic Orbium requires a hand-tuned initial pattern.
+Figure~\ref{fig:lenia} shows our default \emph{random} initialization after $500$
+steps, which self-organizes into a turbulent, foam-like field rather than a clean
+solitary creature---a faithful picture of what random Lenia does, not the textbook
+glider.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\columnwidth]{encyclopedia_figures/lenia.png}
+\caption{Lenia from a random start after $500$ steps: a turbulent continuous field.
+The iconic \emph{Orbium} creature requires a specific seed and is not shown here.}
+\label{fig:lenia}
+\end{figure}
+
+\profile{Damage $0.000$ and activity $0.001$: on this horizon the continuous field
+has relaxed to a slowly varying state, effectively frozen for the perturbation test.
+Meanwhile the representation-sensitive descriptors are inflated by the continuous
+(float-quantized) alphabet---assembly $0.55$ (the highest in the table) and
+$D_k=2497$---even though the dynamics are nearly still. Lenia is the sharpest single
+demonstration that ``high diversity'' and ``high dynamical sensitivity'' are
+different things.}
+
+\subsection{Boids}
+\factline{Agent-based flocking model}{C.\,W. Reynolds, 1987~\cite{reynolds1987}}{4}
+Reynolds's boids are the founding model of emergent collective motion. Each agent
+steers by three purely local rules---\emph{separation} (avoid crowding neighbours),
+\emph{alignment} (match neighbours' heading), and \emph{cohesion} (steer toward
+neighbours' average position)---and from these, coherent flocks, schools, and swarms
+emerge with no leader and no global plan. Boids launched an entire field of
+collective-behaviour research and remains the reference example of decentralized
+self-organization; its descendants animate crowds in film and games. Our
+implementation faithfully realizes the three-force model (four stars).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\columnwidth]{encyclopedia_figures/boids.png}
+\caption{Boids: agent positions (blue) with velocity vectors (red) after $500$
+steps, showing local alignment into flock fragments.}
+\label{fig:boids}
+\end{figure}
+
+\profile{\emph{Outside the quantitative battery.} Boids' native state is a set of
+continuous positions and velocities rather than a discrete symbol stream, and it has
+no natural single-symbol perturbation, so we do not force it onto the static
+measures or the damage plane. Qualitatively it is a low-dimensional, strongly
+self-organizing system: small perturbations to one agent are absorbed by the
+flock's restoring forces, which would place it near the frozen end of a dynamics
+plane were an agent-appropriate distance metric defined---a natural extension.}
+
+% ----------------------------------------------------------------------
+\section{Evolutionary Computation}
+\label{sec:catalogue-evo}
+% ----------------------------------------------------------------------
+
+\subsection{Genetic algorithm}
+\factline{Evolutionary computation}{J.\,H. Holland, 1975~\cite{holland1975}}{4}
+The baseline of evolutionary computation. A population of fixed-length genomes is
+scored by a fitness function and iterated through selection (fitter genomes
+reproduce more), crossover (recombination of parental genomes), and mutation (random
+bit flips), so that the population climbs a fitness landscape over generations.
+Holland's schema theorem gave the first theoretical account of \emph{why} this
+works. The GA is less a model of life than a distillation of Darwinian dynamics into
+an optimizer, which makes it a useful control: it is the one system in the suite
+whose ``purpose'' is convergence rather than open-ended novelty. Our implementation
+offers tournament/roulette/rank selection and the standard operators (four stars).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\columnwidth]{encyclopedia_figures/genetic_algorithm.png}
+\caption{Genetic algorithm: the population's genomes (rows, sorted by fitness) as a
+heatmap after $500$ generations. Convergence appears as increasing horizontal
+banding.}
+\label{fig:ga}
+\end{figure}
+
+\profile{Damage $0.000{\pm}0.000$---and this is the battery's most instructive
+control. A \emph{naive} damage protocol (independent RNG for the two copies) reports
+a spurious $0.035{\pm}0.004$; under common random numbers, where only the perturbed
+gene differs, selection washes that gene out and the true damage is exactly zero.
+The GA thus quantifies the difference between measuring dynamics and measuring RNG
+noise. Its low $D_k=1.8$ reflects a converged, low-diversity population, exactly what
+an optimizer is supposed to produce.}
+
+% ----------------------------------------------------------------------
+\section{Digital-Organism Virtual Machines}
+\label{sec:catalogue-vm}
+% ----------------------------------------------------------------------
+
+\subsection{Tierra}
+\factline{Digital-evolution virtual machine}{T.\,S. Ray, 1991~\cite{ray1991}}{4}
+Tierra is where digital organisms became a research programme. Ray built a virtual
+computer whose ``organisms'' are self-replicating machine-code programs competing for
+CPU time (the energy) and memory (the space). Seeded with a single hand-written
+ancestor, Tierra spontaneously evolved a menagerie: shorter replicators, parasites
+that borrow their hosts' copy routines, hyper-parasites that defend against them, and
+social cheaters---an ecology of code arising from mutation and selection alone. Its
+key mechanism is \emph{template-based addressing}, in which instructions jump to
+nearby matching bit-patterns rather than to absolute addresses, making programs
+robust to insertion and deletion and hence evolvable. Our implementation adds NOP0/NOP1
+templates and the template-matching jump/call instructions (expanded from $12$ to
+$29$ instructions), lifting fidelity to four stars.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\columnwidth]{encyclopedia_figures/tierra.png}
+\caption{Tierra: the memory ``soup'' after $500$ steps, each cell coloured by its
+instruction byte; self-replicating programs appear as structured regions.}
+\label{fig:tierra}
+\end{figure}
+
+\profile{Damage $0.013{\pm}0.016$: localized digital organisms occupy a small
+fraction of a large, mostly inert memory, so a single flipped instruction rarely
+propagates far within the horizon. The representation-sensitive descriptors are the
+opposite of the CAs': a large instruction alphabet over $n=5503$ symbols gives
+assembly $0.39$ and an enormous $D_k=5226$ (the highest in the table)---structured
+code over a rich alphabet, an encoding fact more than a dynamics fact.}
+
+\subsection{Avida}
+\factline{Digital-evolution platform}{C. Ofria \& C.\,O. Wilke, 2004~\cite{ofria2004}}{4}
+Avida is Tierra's experimental successor and the workhorse of modern digital-evolution
+research. Each organism runs its own genome on a virtual CPU with heads and registers,
+replicates by copying itself into allocated memory, and---crucially---can be rewarded
+for performing Boolean logic tasks (NAND, EQU, and the rest), which lets experimenters
+impose selection pressures and study the evolution of complex features from simpler
+ones. Avida experiments produced some of the most cited results in experimental
+evolution, including the stepwise evolution of complex functions from simpler
+building blocks. Our implementation adds the head operations (H\_ALLOC, H\_DIVIDE,
+H\_COPY, H\_SEARCH) essential to self-replication, expanding the instruction set from
+$16$ to $36$ (four stars).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\columnwidth]{encyclopedia_figures/avida.png}
+\caption{Avida: the memory state after $500$ steps, coloured by instruction; digital
+organisms and their copies appear as coherent blocks.}
+\label{fig:avida}
+\end{figure}
+
+\profile{Damage $0.049{\pm}0.046$ sits just above Tierra's, consistent with slightly
+more mobile organisms in a comparable memory; activity is very low ($0.017$) because
+only the running organisms change memory each step. As with Tierra, the large
+alphabet over $n=5116$ inflates assembly ($0.41$) and $D_k$ ($5099$)---within-VM
+descriptors that should be compared to Tierra, not to a binary grid.}
+
+% ----------------------------------------------------------------------
+\section{Artificial Chemistries and Program Soups}
+\label{sec:catalogue-chem}
+% ----------------------------------------------------------------------
+
+\subsection{Stringmol}
+\factline{Artificial chemistry}{T.\,J. Hutton, 2007~\cite{hutton2007}}{3}
+Stringmol is an automata chemistry in which molecules are strings that are
+simultaneously data and program. Two strings bind where their sequences match, and
+one acts as an ``enzyme'' that executes a small instruction set to copy, cleave, or
+modify the other, after which the products are released back into a well-mixed pot.
+From a soup of random strings, autocatalytic sets and self-replicating molecules can
+emerge, making Stringmol a model of the prebiotic, pre-genetic transition where the
+distinction between machine and tape has not yet formed. Our implementation captures
+the core string-binding-and-execution chemistry; we rate it three stars because we
+simplify the full energy model and the complete four-type reaction system documented
+in the source.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\columnwidth]{encyclopedia_figures/stringmol.png}
+\caption{Stringmol: the population of reacting strings (shown as text) after $50$
+steps, each a molecule that is both data and potential enzyme.}
+\label{fig:stringmol}
+\end{figure}
+
+\profile{The standout dynamical result: damage median $0.40$ (IQR $[0.23,0.69]$;
+mean $0.448{\pm}0.329$), the \emph{largest} in the entire suite. Changing one symbol
+of one molecule changes which reactions fire, and the effect cascades through the
+reacting population---genuine dynamical sensitivity that does not depend on
+serialization. The very wide IQR also makes it the most seed-sensitive reading in
+the battery, a caution as much as a headline. Its HOE ($-0.921$) is strongly
+negative: the small four-symbol alphabet over $n=274$ is highly compressible.}
+
+\subsection{BFF (Brainfuck)}
+\factline{Self-modifying program soup}{Ag\"uera y Arcas et al., 2024~\cite{aguerayarcas2024}}{5}
+BFF (``Brainfuck Forever'') is a recent and striking demonstration that
+self-replication can emerge from \emph{nothing but random code interacting}. A
+primordial soup of short byte strings is interpreted in an extended Brainfuck in
+which the tape \emph{is} the program (data and instructions share one address
+space), and pairs of strings are concatenated and executed so each can read and
+overwrite the other. Starting from uniformly random bytes---no seeded ancestor, no
+fitness function---self-replicating programs reliably emerge and sweep the soup, a
+result that reframes the origin of replication as a generic consequence of
+interaction rather than a rare accident. Our implementation matches the paper's
+instruction set exactly and supports the primordial-soup interaction model (full
+fidelity), with a Forth variant treated separately below.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\columnwidth]{encyclopedia_figures/bff_brainfuck.png}
+\caption{BFF (Brainfuck): the primordial soup of programs, each row one program,
+each cell a byte value with its character overlaid.}
+\label{fig:bff_bf}
+\end{figure}
+
+\profile{Damage $0.002{\pm}0.000$: at this modest scale and short horizon the soup
+has \emph{not yet} produced sweeping replicators, so a flipped instruction is usually
+overwritten or fails to propagate before the window closes---the expected signature
+of a pre-replicator soup. The representation story is the mirror image: a byte-tape
+over a $256$-symbol alphabet gives BFF-Brainfuck the highest HOE in the suite ($5.2$
+bits/sym), separated by several bits/symbol from every binary grid. This single
+contrast---frozen dynamics, sky-high entropy---is the monograph's thesis in one
+system.}
+
+\subsection{BFF (Forth)}
+\factline{Self-modifying program soup}{Forth variant of Ag\"uera y Arcas et al.~\cite{aguerayarcas2024}}{5}
+The same primordial-soup model implemented over a stack-based Forth-like instruction
+set rather than Brainfuck. Comparing the two BFF variants is exactly the kind of
+\emph{within-representation} comparison the battery licenses: the dynamics are the
+same idea, but the encoding differs, and the differences in the representation-sensitive
+measures are therefore attributable to the language rather than to the biology.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\columnwidth]{encyclopedia_figures/bff_forth.png}
+\caption{BFF (Forth): the primordial soup under a stack-based instruction set.}
+\label{fig:bff_forth}
+\end{figure}
+
+\profile{Damage $0.001{\pm}0.000$ and activity $0.001$: even quieter than the
+Brainfuck soup at this scale. HOE $2.86$ (vs.\ $5.2$ for Brainfuck) and assembly
+$0.25$ (vs.\ $0.47$): a legitimate within-family comparison showing the Forth
+encoding is more regular/compressible than the Brainfuck byte tape. Across the two
+BFF rows, the dynamics agree while the representation-sensitive numbers diverge by
+the encoding---precisely the pattern the battery is built to expose.}
+
+% ----------------------------------------------------------------------
+\section{Morphological and Developmental Systems}
+\label{sec:catalogue-morph}
+% ----------------------------------------------------------------------
+
+\subsection{Xenobots}
+\factline{Reconfigurable biological robots}{Kriegman et al., 2020~\cite{kriegman2020}}{1}
+Xenobots are the outlier of the collection: not a classical computational model but
+living machines: sub-millimetre organisms assembled from frog (\emph{Xenopus})
+stem cells whose morphologies were \emph{designed in silico} by an evolutionary
+algorithm and then built by hand from real tissue. They move via ciliary beating,
+can push and aggregate objects, and---in a later result---exhibit kinematic
+self-replication by gathering loose cells into new xenobots. They matter here as a
+bridge between simulated and biological artificial life. Our implementation is only a
+simplified conceptual stand-in (one star): it represents xenobots as configurations
+of muscle and passive voxels with cilia-driven motion, and does \emph{not} model the
+tissue mechanics or the design-then-build pipeline of the original.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\columnwidth]{encyclopedia_figures/xenobots.png}
+\caption{Xenobots (conceptual): simplified organisms as voxel aggregates, coloured by
+muscle ratio. This is a stand-in, not a tissue-mechanics model.}
+\label{fig:xenobots}
+\end{figure}
+
+\profile{\emph{Outside the quantitative battery.} In its default configuration a
+xenobot serializes to just $35$ symbols---below the $n\geq48$ compression-reliability
+floor---so its high-order entropy of $-3.7$ bits/sym is a measurement artifact, not a
+structural fact. Reporting it alongside the others would place Xenobots at the bottom
+of any naive HOE ranking for purely numerical reasons. This is exactly the case the
+reliability flag is designed to catch; a fair Xenobots measurement awaits a
+higher-resolution morphology snapshot.}
+
+\clearpage
+% ======================================================================
+\part*{Part III\quad Reading the Collection}
+\addcontentsline{toc}{section}{Part III. Reading the Collection}
+% ======================================================================
+
+\section{What Can Bear Cross-System Weight}
+\label{sec:crosssystem}
+
+Having toured the systems one by one, we can state the collection's organizing lesson
+plainly. For genuinely cross-system complexity claims, lead with perturbation-based
+dynamical measures---damage spreading first, activity second---because they are
+computed from trajectories and are insensitive to encoding. They gave a coherent
+ordering that the entries corroborate: Stringmol and Rule~30 at the sensitive
+extreme; Rule~110 ``busy but localized''; the CAs in a graded middle; Langton's Loops,
+Lenia, the BFF soups, and the genetic algorithm at the frozen floor. None of these
+placements depends on how we chose to serialize state.
+
+Treat the information- and construction-based measures (high-order entropy, assembly
+density, $k$-gram diversity) as \emph{within-representation} statistics: compare BFF
+to BFF, grid to grid, never byte tape to binary grid, and always carry the
+reliability flag. Every entry's profile respects this split, and several systems make
+it vivid: Lenia is nearly frozen yet scores the highest assembly density; BFF-Brainfuck
+is frozen at this scale yet posts the highest entropy; Wireworld is busy yet barely
+propagates damage while its four-state alphabet inflates its diversity. In each case
+the representation-sensitive number tracks the alphabet and snapshot length, not the
+life-like behaviour.
+
+\subsection{Robustness of the dynamics ordering}
+Because the whole argument leans on damage spreading, we stress-tested it. Sweeping
+the measurement horizon over $\{10,30,100,300\}$ steps leaves the system ordering
+essentially fixed (Spearman $\rho\geq0.86$ against the $30$-step reference), and the
+frozen systems stay at $\approx0$ at every horizon, so their inertness is not an
+artifact of stopping early. Swapping the positionwise (Hamming) distance for an
+alignment-free Jensen--Shannon divergence between the two states' symbol
+histograms---the natural control for variable-size populations---preserves the ranking
+at $\rho\approx0.8$. The one instructive disagreement, Rule~30 (large positional
+damage, small distributional damage), is a genuine distinction between two kinds of
+damage rather than a measurement artifact.
+
+\section{Relation to Assembly Theory and the ``Chemputer'' Programme}
+
+The construction-based family connects directly to recent assembly-theory work, which
+uses an experimentally measurable assembly index (e.g.\ via mass spectrometry in
+automated chemical-synthesis platforms) as a candidate biosignature~\cite{marshall2021}.
+Our LZ proxy is a coarse, sequence-level stand-in, and the catalogue suggests a caution
+that transfers: an assembly index computed on a \emph{serialization} of a system,
+rather than on its physical construction history, will partly measure the
+serialization. Assembly theory's insistence on a physical, copy-number-aware
+measurement is, in this light, a feature rather than a technicality---the very
+discipline our results argue any cross-system construction measure needs.
+
+\section{Limitations and Threats to Validity}
+
+We report measurements at modest scale (default configurations, $30$-step damage
+horizons, $50$--$500$-step snapshots), chosen so the full battery runs in about a
+minute; larger horizons sharpen the dynamics plane but do not change its structure.
+The near-zero damage of the BFF soups is conditioned on this scale and on the
+configuration used here; placing the paper-scale primordial soup \emph{after}
+replicators emerge on the dynamics plane is the natural follow-up and exactly where
+damage spreading should become most informative. The Landauer figure is a charitable
+lower bound, not a measured energy. And faithfulness gaps in a few systems---most
+sharply Langton's Loops (partial rule table) and Xenobots (a conceptual stand-in)---mean
+their numbers describe our implementations, not necessarily the original systems; we
+have flagged these in place rather than hidden them. None of these caveats affects the
+central finding, which is about the \emph{kind} of measure rather than its precise
+value.
+
+\section{Conclusion}
+
+Read as a reference, this monograph collects fifteen of artificial life's canonical
+systems behind one interface, with an honest fidelity rating and a representative
+state for each. Read as an argument, it shows what happens when five complexity
+measures from five traditions are pointed, unchanged, at all of them: the measures are
+neither interchangeable nor equally trustworthy across systems. Perturbation-based
+dynamical measures give a coherent, encoding-free ordering from frozen through critical
+to chaotic; information- and construction-based measures are dominated by how each
+system is written down and belong in within-representation comparisons, always with a
+reliability floor. A good cross-system complexity claim in artificial life, we
+conclude, is one built on what a system \emph{does} under perturbation, not on how its
+state happens to be encoded. The battery, harness, and every implementation are
+released so each entry can be regenerated, corrected, and extended.
+
+\section*{Acknowledgments}
+\addcontentsline{toc}{section}{Acknowledgments}
+California Institute of Machine Consciousness funded the early stages of this research.
+Portions of the software, analysis, and manuscript were developed with the assistance
+of generative AI (Anthropic Claude, via the Cursor IDE); all results were verified by
+the author against the released harness.
+
+\begin{thebibliography}{99}
+\bibitem{conway1970} M.~Gardner. Mathematical games: The fantastic combinations of
+  John Conway's new solitaire game ``life''. \emph{Scientific American},
+  223(4):120--123, 1970.
+\bibitem{wolfram2002} S.~Wolfram. \emph{A New Kind of Science}. Wolfram Media, 2002.
+\bibitem{cook2004} M.~Cook. Universality in elementary cellular automata.
+  \emph{Complex Systems}, 15(1):1--40, 2004.
+\bibitem{langton1984} C.~G. Langton. Self-reproduction in cellular automata.
+  \emph{Physica D}, 10(1--2):135--144, 1984.
+\bibitem{silverman1987} B.~Silverman. The Wireworld cellular automaton, 1987.
+  Popularized in A.\,K. Dewdney, Computer Recreations, \emph{Scientific American},
+  262(1):146--149, 1990.
+\bibitem{chan2019} B.~W.-C. Chan. Lenia---biology of artificial life.
+  \emph{Complex Systems}, 28(3):251--286, 2019.
+\bibitem{reynolds1987} C.~W. Reynolds. Flocks, herds and schools: a distributed
+  behavioral model. \emph{ACM SIGGRAPH Computer Graphics}, 21(4):25--34, 1987.
+\bibitem{holland1975} J.~H. Holland. \emph{Adaptation in Natural and Artificial
+  Systems}. University of Michigan Press, 1975.
+\bibitem{ray1991} T.~S. Ray. An approach to the synthesis of life. In C.~G. Langton
+  et al., eds., \emph{Artificial Life II}, pages 371--408. Addison-Wesley, 1991.
+\bibitem{ofria2004} C.~Ofria and C.~O. Wilke. Avida: a software platform for research
+  in computational evolutionary biology. \emph{Artificial Life}, 10(2):191--229, 2004.
+\bibitem{hutton2007} T.~J. Hutton. Evolvable self-reproducing cells in a
+  two-dimensional artificial chemistry. \emph{Artificial Life}, 13(1):11--30, 2007.
+\bibitem{kriegman2020} S.~Kriegman, D.~Blackiston, M.~Levin, and J.~Bongard. A
+  scalable pipeline for designing reconfigurable organisms. \emph{PNAS},
+  117(4):1853--1859, 2020.
+\bibitem{lloyd2001} S.~Lloyd. Measures of complexity: a nonexhaustive list.
+  \emph{IEEE Control Systems Magazine}, 21(4):7--8, 2001.
+\bibitem{shannon1948} C.~E. Shannon. A mathematical theory of communication.
+  \emph{Bell System Technical Journal}, 27:379--423, 1948.
+\bibitem{kolmogorov1965} A.~N. Kolmogorov. Three approaches to the quantitative
+  definition of information. \emph{Problems of Information Transmission}, 1(1):1--7,
+  1965.
+\bibitem{lempelziv1978} J.~Ziv and A.~Lempel. Compression of individual sequences via
+  variable-rate coding. \emph{IEEE Transactions on Information Theory},
+  24(5):530--536, 1978.
+\bibitem{landauer1961} R.~Landauer. Irreversibility and heat generation in the
+  computing process. \emph{IBM Journal of Research and Development}, 5(3):183--191,
+  1961.
+\bibitem{derrida1986} B.~Derrida and Y.~Pomeau. Random networks of automata: a simple
+  annealed approximation. \emph{Europhysics Letters}, 1(2):45--49, 1986.
+\bibitem{langton1990} C.~G. Langton. Computation at the edge of chaos: phase
+  transitions and emergent computation. \emph{Physica D}, 42(1--3):12--37, 1990.
+\bibitem{bedau1998} M.~A. Bedau, E.~Snyder, and N.~H. Packard. A classification of
+  long-term evolutionary dynamics. In \emph{Artificial Life VI}, pages 228--237. MIT
+  Press, 1998.
+\bibitem{marshall2021} S.~M. Marshall, C.~Mathis, E.~Carrick, et al. Identifying
+  molecules as biosignatures with assembly theory and mass spectrometry.
+  \emph{Nature Communications}, 12:3033, 2021.
+\bibitem{aguerayarcas2024} B.~Ag\"uera y Arcas, J.~Alakuijala, J.~Evans, et al.
+  Computational life: how well-formed, self-replicating programs emerge from simple
+  interaction. \emph{arXiv:2406.19108}, 2024.
+\end{thebibliography}
+
+\end{document}
+
