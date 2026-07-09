@@ -150,7 +150,8 @@ every measure consumes either the symbol stream (static measures) or the
 hand-tuned to a particular system. Table~\ref{tab:systems} lists the suite and
 the default configuration used here. Implementation fidelity to the source papers
 has been separately audited and ranges from high (Conway, Rule~30/110, Lenia,
-Wireworld) to partial (Langton's Loops rule table); we flag this because a
+Wireworld, and Langton's Loops---the last realizing the complete $219$-rule table
+and canonical seed) down to the conceptual (Xenobots); we flag this because a
 faithfulness gap is itself a confound for any complexity number. (We exclude
 Xenobots from the present battery: its default state serializes to only $35$
 symbols, well below the compression-reliability floor, so its information
@@ -327,7 +328,7 @@ Conway 2D        & $-0.252$ & $0.087$ & $0.051{\pm}0.043$ & $0.163$ & $1.17$ & $
 Conway 3D        & $-0.079$ & $0.042$ & $0.111{\pm}0.033$ & $0.176$ & $4.03$ & $1.9$ \\
 Rule 30          & $-1.829$ & $0.280$ & $0.216{\pm}0.036$ & $0.479$ & $0.14$ & $14.3$ \\
 Rule 110         & $-1.094$ & $0.280$ & $0.058{\pm}0.044$ & $0.686$ & $0.20$ & $9.6$ \\
-Langton's Loops  & $-0.034$ & $0.032$ & $0.000{\pm}0.000$ & $0.000$ & $0.00$ & $1.1$ \\
+Langton's Loops  & $0.054$  & $0.048$ & $0.050{\pm}0.007$ & $0.013$ & $0.24$ & $1.6$ \\
 Wireworld        & $-0.294$ & $0.227$ & $0.002{\pm}0.002$ & $0.511$ & $7.33$ & $224.3$ \\
 Genetic algorithm& $0.063$  & $0.089$ & $0.000{\pm}0.000$ & $0.413$ & $1.72$ & $1.8$ \\
 Tierra           & $0.069$  & $0.394$ & $0.013{\pm}0.016$ & $0.034$ & $3.30$ & $5225.7$ \\
@@ -359,7 +360,7 @@ picture. Rows are sorted by damage spreading.}
 \includegraphics[width=\textwidth]{../data/processed/complexity_measures/cross_system_measures.png}
 \caption{\textbf{Two kinds of measure.} (a) The dynamics plane (update activity
 vs.\ damage-spreading fraction) for all thirteen systems. It separates frozen
-systems (Langton's Loops, Lenia, Wireworld, the BFF soups, and---under common
+systems (Lenia, Wireworld, the BFF soups, and---under common
 random numbers---the genetic algorithm: little to no damage propagation) from the
 sensitive ones, with Stringmol's artificial chemistry spreading damage furthest,
 Rule~30 leading the cellular automata, and Conway~3D and Rule~110 intermediate.
@@ -381,11 +382,12 @@ automaton---spreads a single-cell perturbation furthest ($0.22{\pm}0.04$);
 Rule~110, capable of complex but more localized propagation, sits lower
 ($0.06{\pm}0.04$) despite the \emph{highest} raw activity ($0.69$), exactly the
 dissociation between ``busy'' and ``sensitive'' that the edge-of-chaos literature
-predicts. Langton's Loops and Lenia are effectively frozen on this horizon (damage
-$0.000$), consistent with their highly ordered, self-maintaining structures, and
-Wireworld is busy ($\alpha=0.51$) but barely propagates damage ($0.002$): electrons
-advance deterministically along fixed wires, so one flipped cell rarely changes the
-global pattern.
+predicts. Lenia is effectively frozen on this horizon (damage $0.000$), while
+Langton's Loops---whose small self-replicating colony sits in a large empty
+grid---registers a modest $0.050{\pm}0.007$, in the low-damage cluster with Conway~2D
+and Avida rather than at the floor. Wireworld is busy ($\alpha=0.51$) but barely
+propagates damage ($0.002$): electrons advance deterministically along fixed wires,
+so one flipped cell rarely changes the global pattern.
 
 The strongest damage-spreader in the entire suite is not a cellular automaton at
 all but \textbf{Stringmol} (median $0.40$, IQR $[0.23,0.69]$; mean $0.448{\pm}0.329$):
@@ -416,18 +418,19 @@ distance over the canonical stream). If the system ranking flipped when we chang
 either, the ``dynamics are trustworthy'' claim would be hollow. It does not
 (Fig.~\ref{fig:robust}). Sweeping the horizon over $\{10,30,100,300\}$ steps leaves
 the ordering essentially fixed---the Spearman rank correlation against the $30$-step
-reference is $\rho\geq0.86$ at every horizon---and, importantly, the frozen systems
-(Langton's Loops, Lenia, the genetic algorithm, and the BFF soups) stay at $\approx0$
+reference is $\rho\geq0.78$ at every horizon---and, importantly, the genuinely
+inert systems (Lenia, the genetic algorithm, and the BFF soups) stay at $\approx0$
 across all horizons, so their inertness is not an artifact of stopping too early.
-Damage for the sensitive systems grows and then saturates (Rule~30 rises from
-$0.08$ at $h{=}10$ to $\approx0.5$ by $h{=}100$; Stringmol from $0.12$ to $0.71$),
+Damage for the active systems grows and then saturates (Rule~30 rises from
+$0.08$ at $h{=}10$ to $\approx0.5$ by $h{=}100$; Stringmol from $0.12$ to $0.71$;
+Langton's Loops climbs modestly from $0.02$ to $0.14$ as its colony expands),
 which is the expected approach to a steady-state damage fraction rather than a
 runaway.
 
 Swapping the positionwise metric for an \emph{alignment-free} Jensen--Shannon
 divergence between the two states' symbol histograms---which makes no assumption
 that the streams are the same length or positionally registered, the natural control
-for variable-size populations---preserves the ranking at $\rho\approx0.8$. The one
+for variable-size populations---preserves the ranking at $\rho\approx0.7$. The one
 instructive disagreement is Rule~30: its positionwise (Hamming) damage is large
 while its distributional (JSD) damage is near zero, because a single flip scrambles
 \emph{which} cells are on without changing \emph{how many}. That is a genuine
@@ -440,9 +443,9 @@ exactly the sort of nuance an alignment-free control is meant to surface.
 \caption{\textbf{Damage spreading is robust to its protocol choices.}
 (a) Damage-spreading fraction (Hamming) vs.\ horizon (log scale) for all systems:
 the two leaders (Stringmol, Rule~30) separate from a frozen floor at every horizon,
-and the ranking is stable (Spearman $\rho\geq0.86$ against the $30$-step reference).
+and the ranking is stable (Spearman $\rho\geq0.78$ against the $30$-step reference).
 (b) Positionwise (Hamming) vs.\ alignment-free (Jensen--Shannon) damage at $h{=}30$;
-the metrics agree ($\rho\approx0.8$) except for Rule~30, whose damage is positional
+the metrics agree ($\rho\approx0.7$) except for Rule~30, whose damage is positional
 rather than distributional. Avida at $h{=}300$ and the BFF soups at $h{=}300$ are
 omitted (a long-horizon simulator error and a compute-budget cap, respectively),
 recorded as N/A rather than imputed.}
@@ -516,8 +519,8 @@ near-zero damage of the BFF soups is conditioned on this scale and on the
 fitness-driven configuration used here; placing the paper-scale primordial soup
 (after replicators emerge) on the dynamics plane is the natural follow-up and is
 exactly where damage spreading should become informative. The Landauer figure is a
-charitable lower bound, not a measured energy. And faithfulness gaps in a few
-systems (notably the Langton's Loops rule table) mean their numbers describe our
+charitable lower bound, not a measured energy. And a faithfulness gap in one
+system (Xenobots, a conceptual stand-in) means its numbers describe our
 implementation, not necessarily the original system. None of these caveats affects
 the central finding, which is about the \emph{kind} of measure rather than its
 precise value.

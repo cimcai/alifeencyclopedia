@@ -188,9 +188,9 @@ is held fixed across all systems.
 Implementation fidelity to the source papers has been separately audited and is
 reported with each entry on a five-star scale, summarized in
 Table~\ref{tab:fidelity}. Fidelity ranges from high (Conway, Rule~30/110, Wireworld,
-BFF) to partial (Langton's Loops, whose full $219$-entry transition table is only
-approximated) to frankly conceptual (Xenobots, a simplified stand-in for the
-biological original). We flag this everywhere because a faithfulness gap is itself a
+Langton's Loops, and BFF---the last two realizing the complete original rule sets)
+down to frankly conceptual (Xenobots, a simplified stand-in for the biological
+original). We flag this everywhere because a faithfulness gap is itself a
 confound for any complexity number: a measure computed on an unfaithful
 implementation describes the implementation, not the system it is named after.
 
@@ -212,7 +212,7 @@ Discrete CA        & Conway's Game of Life (2D) & \stars{5} & 2{,}500 \\
                    & Conway's Game of Life (3D) & \stars{4} & 8{,}000 \\
                    & Rule 30                    & \stars{5} & 100 \\
                    & Rule 110                   & \stars{5} & 100 \\
-                   & Langton's Loops            & \stars{3} & 2{,}500 \\
+                   & Langton's Loops            & \stars{5} & 2{,}500 \\
                    & Wireworld                  & \stars{5} & 2{,}500 \\
 Continuous CA      & Lenia                      & \stars{4} & 2{,}500 \\
 Agent-based        & Boids                      & \stars{4} & \NA \\
@@ -322,7 +322,7 @@ Conway 2D        & $-0.252$ & $0.087$ & $0.051{\pm}0.043$ & $0.163$ & $1.17$ & $
 Conway 3D        & $-0.079$ & $0.042$ & $0.111{\pm}0.033$ & $0.176$ & $4.03$ & $1.9$ \\
 Rule 30          & $-1.829$ & $0.280$ & $0.216{\pm}0.036$ & $0.479$ & $0.14$ & $14.3$ \\
 Rule 110         & $-1.094$ & $0.280$ & $0.058{\pm}0.044$ & $0.686$ & $0.20$ & $9.6$ \\
-Langton's Loops  & $-0.034$ & $0.032$ & $0.000{\pm}0.000$ & $0.000$ & $0.00$ & $1.1$ \\
+Langton's Loops  & $0.054$  & $0.048$ & $0.050{\pm}0.007$ & $0.013$ & $0.24$ & $1.6$ \\
 Wireworld        & $-0.294$ & $0.227$ & $0.002{\pm}0.002$ & $0.511$ & $7.33$ & $224.3$ \\
 Genetic algorithm& $0.063$  & $0.089$ & $0.000{\pm}0.000$ & $0.413$ & $1.72$ & $1.8$ \\
 Tierra           & $0.069$  & $0.394$ & $0.013{\pm}0.016$ & $0.034$ & $3.30$ & $5225.7$ \\
@@ -354,7 +354,7 @@ spreading.}
 \includegraphics[width=\textwidth]{../data/processed/complexity_measures/cross_system_measures.png}
 \caption{\textbf{Two kinds of measure.} (a) The dynamics plane (update activity vs.\
 damage-spreading fraction) for all thirteen systems separates frozen systems
-(Langton's Loops, Lenia, Wireworld, the BFF soups, and---under common random
+(Lenia, Wireworld, the BFF soups, and---under common random
 numbers---the genetic algorithm) from the sensitive ones, with Stringmol spreading
 damage furthest and Rule~30 leading the cellular automata. Points are
 mean\,$\pm$\,SD over five seeds; the inset zooms the crowded near-origin cluster.
@@ -371,9 +371,12 @@ encodings. Among the cellular automata, Rule~30---the canonical chaotic
 automaton---spreads a single-cell perturbation furthest ($0.22{\pm}0.04$); Rule~110,
 capable of complex but more localized propagation, sits lower ($0.06{\pm}0.04$)
 despite the \emph{highest} raw activity ($0.69$), exactly the dissociation between
-``busy'' and ``sensitive'' that the edge-of-chaos literature predicts. Langton's
-Loops and Lenia are effectively frozen on this horizon (damage $0.000$), and
-Wireworld is busy ($\alpha=0.51$) but barely propagates damage ($0.002$). The
+``busy'' and ``sensitive'' that the edge-of-chaos literature predicts. Lenia is
+effectively frozen on this horizon (damage $0.000$), and Langton's Loops---a
+self-replicating structure whose small active colony sits in a large empty
+grid---registers a modest $0.050{\pm}0.007$, in the low-damage cluster with
+Conway~2D and Avida. Wireworld is busy ($\alpha=0.51$) but barely propagates damage
+($0.002$). The
 strongest damage-spreader in the entire suite is not a cellular automaton at all but
 \textbf{Stringmol} (median $0.40$, IQR $[0.23,0.69]$; mean $0.448{\pm}0.329$),
 though the wide IQR marks it as the most seed-sensitive reading in the table. The
@@ -537,7 +540,7 @@ edge-of-chaos regime made quantitative, and it is the cleanest illustration in t
 battery of why activity and damage must be read together.}
 
 \subsection{Langton's Loops}
-\factline{Self-reproducing cellular automaton}{C.\,G. Langton, 1984~\cite{langton1984}}{3}
+\factline{Self-reproducing cellular automaton}{C.\,G. Langton, 1984~\cite{langton1984}}{5}
 The first CA self-replicator simple enough to be studied in detail. Building on von
 Neumann's and Codd's universal constructors, Langton stripped the requirement of
 universal construction and exhibited an eight-state, five-neighbour automaton in
@@ -548,29 +551,35 @@ offspring, die and leave a coral-like structure. It is a landmark demonstration 
 self-reproduction needs neither biochemistry nor universal construction, only the
 right local rules.
 
-This is the one system we flag at only three stars, and honestly so: faithful
-Langton's Loops require the complete $219$-entry transition table from the 1984
-paper, and our implementation currently supplies the eight-state framework with a
-partial rule set. The consequence is visible in Figure~\ref{fig:langton}: the seed
-loop is stable but does \emph{not} complete a full replication cycle under our
-default configuration. We show the real state rather than a staged one; closing the
-rule table is the obvious next improvement.
+Our implementation now realizes the complete original: the full $219$-entry
+transition table (876 rules with four-fold rotational symmetry), compiled into a
+dense lookup for a vectorized step, and the canonical seed loop---which serializes
+to exactly $86$ live cells, the figure quoted in the literature. Seeded with that
+single loop it genuinely reproduces: the genome signals circulate, a construction
+arm extends, and a daughter loop pinches off and reproduces in turn.
+Figure~\ref{fig:langton} shows the resulting colony at $t=200$, with the red
+sheath, the circulating blue/cyan/yellow genome signals, and multiple loops and
+arms clearly visible. (An earlier version of this repository shipped only a partial
+rule table and a placeholder seed, and showed a frozen, non-replicating loop; that
+gap is now closed, which is why the fidelity is \stars{5}.)
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.46\columnwidth]{encyclopedia_figures/langton_loops.png}
-\caption{Langton's Loops: the seed loop (sheath in blue, core in green) in a
-$100\times100$ grid. Under our partial rule table the loop is stable but does not
-yet complete a replication cycle---an honest reflection of the three-star fidelity.}
+\caption{Langton's Loops under the full $219$-rule table, $t=200$ on a
+$100\times100$ grid (states coloured after the Wikipedia convention: sheath red,
+genome signals blue/cyan/yellow). The seed loop has extended a construction arm and
+budded daughter loops---genuine self-reproduction.}
 \label{fig:langton}
 \end{figure}
 
-\profile{Damage $0.000{\pm}0.000$ and activity $0.000$: the single non-replicating
-loop is effectively frozen, so both dynamics measures read zero. The HOE
-($-0.034$) and near-zero assembly ($0.032$) reflect a mostly empty, highly
-compressible grid. These numbers describe \emph{our implementation's frozen seed},
-not the full replicating colony---a concrete example of a fidelity gap propagating
-into the complexity profile.}
+\profile{With the loop actually replicating, damage $0.050{\pm}0.007$ and activity
+$0.013$ are now nonzero, placing Langton's Loops in the low-damage cluster alongside
+Conway~2D ($0.051$) and Avida ($0.049$) rather than at the frozen floor. The values
+stay modest because the active colony occupies only a small fraction of the large,
+empty grid, so a single flipped cell far from the loop does nothing---the damage is
+real but localized. HOE ($0.054$) and assembly ($0.048$) remain small: the state is
+still a mostly empty, highly compressible eight-state grid.}
 
 \subsection{Wireworld}
 \factline{Discrete cellular automaton}{B. Silverman, 1987~\cite{silverman1987}}{5}
@@ -896,8 +905,9 @@ plainly. For genuinely cross-system complexity claims, lead with perturbation-ba
 dynamical measures---damage spreading first, activity second---because they are
 computed from trajectories and are insensitive to encoding. They gave a coherent
 ordering that the entries corroborate: Stringmol and Rule~30 at the sensitive
-extreme; Rule~110 ``busy but localized''; the CAs in a graded middle; Langton's Loops,
-Lenia, the BFF soups, and the genetic algorithm at the frozen floor. None of these
+extreme; Rule~110 ``busy but localized''; the CAs and digital-organism VMs
+(Conway, Langton's Loops, Avida, Tierra) in a graded low-damage middle; and Lenia,
+the BFF soups, and the genetic algorithm at the frozen floor. None of these
 placements depends on how we chose to serialize state.
 
 Treat the information- and construction-based measures (high-order entropy, assembly
@@ -913,12 +923,15 @@ life-like behaviour.
 \subsection{Robustness of the dynamics ordering}
 Because the whole argument leans on damage spreading, we stress-tested it. Sweeping
 the measurement horizon over $\{10,30,100,300\}$ steps leaves the system ordering
-essentially fixed (Spearman $\rho\geq0.86$ against the $30$-step reference), and the
-frozen systems stay at $\approx0$ at every horizon, so their inertness is not an
-artifact of stopping early. Swapping the positionwise (Hamming) distance for an
+essentially fixed (Spearman $\rho\geq0.78$ against the $30$-step reference); the
+genuinely inert systems (the genetic algorithm, Lenia, the BFF soups) stay at
+$\approx0$ at every horizon, while the active ones grow and saturate with horizon
+(Rule~30 rises to $\approx0.5$; Langton's Loops climbs modestly from $0.02$ to
+$0.14$ as its colony expands, confirming its damage is real rather than a
+stopping-time artifact). Swapping the positionwise (Hamming) distance for an
 alignment-free Jensen--Shannon divergence between the two states' symbol
 histograms---the natural control for variable-size populations---preserves the ranking
-at $\rho\approx0.8$. The one instructive disagreement, Rule~30 (large positional
+at $\rho\approx0.7$. The one instructive disagreement, Rule~30 (large positional
 damage, small distributional damage), is a genuine distinction between two kinds of
 damage rather than a measurement artifact.
 
@@ -943,9 +956,9 @@ The near-zero damage of the BFF soups is conditioned on this scale and on the
 configuration used here; placing the paper-scale primordial soup \emph{after}
 replicators emerge on the dynamics plane is the natural follow-up and exactly where
 damage spreading should become most informative. The Landauer figure is a charitable
-lower bound, not a measured energy. And faithfulness gaps in a few systems---most
-sharply Langton's Loops (partial rule table) and Xenobots (a conceptual stand-in)---mean
-their numbers describe our implementations, not necessarily the original systems; we
+lower bound, not a measured energy. And a faithfulness gap in one system---Xenobots,
+a conceptual stand-in rather than a tissue-mechanics model---means its numbers
+describe our implementation, not necessarily the original system; we
 have flagged these in place rather than hidden them. None of these caveats affects the
 central finding, which is about the \emph{kind} of measure rather than its precise
 value.

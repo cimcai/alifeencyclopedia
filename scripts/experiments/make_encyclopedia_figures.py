@@ -27,8 +27,9 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
 
-from simulations.cellular_automata import Rule30, Rule110
+from simulations.cellular_automata import Rule30, Rule110, LangtonLoops
 
 OUT = Path("docs/encyclopedia_figures")
 SNAP = Path("data/processed/snapshots")
@@ -74,11 +75,30 @@ def render_spacetime(name, sim_class):
     print(f"  wrote {path}")
 
 
+def render_langton():
+    """Render the full-table Langton's Loops colony (8-state colours)."""
+    # Wikipedia state colours: 0 black,1 blue,2 red,3 green,4 yellow,5 magenta,
+    # 6 white,7 cyan.
+    cmap = ListedColormap(
+        ["black", "blue", "red", "green", "yellow", "magenta", "white", "cyan"]
+    )
+    sim = LangtonLoops(config={"width": 100, "height": 100})
+    sim.run(steps=200, collect_metrics=False)
+    fig, ax = plt.subplots(figsize=(5, 5))
+    ax.imshow(sim.get_state(), cmap=cmap, vmin=0, vmax=7, interpolation="nearest")
+    ax.set_title("Langton's Loops (t = 200)", fontsize=12)
+    ax.axis("off")
+    fig.tight_layout()
+    path = OUT / "langton_loops.png"
+    fig.savefig(path, dpi=150, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print(f"  wrote {path}")
+
+
 # system -> source snapshot filename (curated by hand for visual quality)
 CURATED = {
     "conway_2d": "conway_2d_step500.png",
     "conway_3d": "conway_3d_step50.png",
-    "langton_loops": "langton_loops_step500.png",
     "wireworld": "wireworld_step500.png",
     "boids": "boids_step500.png",
     "genetic_algorithm": "genetic_algorithm_step500.png",
@@ -113,6 +133,8 @@ def main():
     print("Rendering 1D CA space-time diagrams...")
     render_spacetime("Rule 30", Rule30)
     render_spacetime("Rule 110", Rule110)
+    print("Rendering Langton's Loops colony...")
+    render_langton()
     print("Copying curated 2D/agent snapshots...")
     copy_curated()
     print("Done.")

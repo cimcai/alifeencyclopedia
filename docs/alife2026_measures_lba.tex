@@ -45,7 +45,7 @@ sort the suite from frozen through critical to chaotic and are substantially les
 representation-sensitive than the rest; Stringmol spreads damage furthest
 ($0.45{\pm}0.33$; median $0.40$), Rule~30 leads the automata ($0.22{\pm}0.04$), and
 the BFF soups and a genetic algorithm sit near zero. This ordering is robust: it
-survives a $10$--$300$ step horizon sweep (Spearman $\rho\!\ge\!0.86$) and an
+survives a $10$--$300$ step horizon sweep (Spearman $\rho\!\ge\!0.78$) and an
 alignment-free divergence metric. In contrast,
 \emph{representation-sensitive} measures (high-order entropy, assembly, $k$-gram
 diversity) are dominated by how each system writes its state down---byte tapes sit
@@ -94,7 +94,7 @@ or symbol), while distance, horizon ($30$ steps), and normalization stay fixed.
 \caption{\textbf{Two kinds of measure.} (a)~Dynamics plane: update activity vs.\
 damage-spreading fraction (mean $\pm$ SD over five seeds; inset zooms the near-origin
 cluster). Stringmol spreads damage furthest, Rule~30 leads the automata, and the
-frozen systems (Langton's Loops, Lenia, Wireworld, BFF, and---under common random
+frozen systems (Lenia, Wireworld, BFF, and---under common random
 numbers---the genetic algorithm) sit near zero. These axes are substantially less
 representation-sensitive than panel~(b). (b)~High-order entropy ranks systems almost
 entirely by serialization: byte-level BFF virtual machines at the top, binary grids
@@ -110,17 +110,19 @@ despite the \emph{highest} activity ($0.69$)---the ``busy'' vs.\ ``sensitive''
 dissociation predicted at the edge of chaos. The strongest spreader overall is
 Stringmol (median $0.40$, IQR $[0.23,0.69]$): in an artificial chemistry, altering
 one symbol changes which reactions fire and cascades, though the wide IQR marks it
-as the most seed-sensitive reading. Langton's Loops, Lenia, and the genetic
-algorithm are frozen ($0.000$); Wireworld is busy ($\alpha\!=\!0.51$) but barely
-propagates ($0.002$, electrons on fixed wires); and the BFF soups spread almost
-nothing ($0.001$--$0.002$), the signature of a soup with no emergent replicators.
+as the most seed-sensitive reading. Lenia and the genetic
+algorithm are frozen ($0.000$); Langton's Loops, its self-replicating colony small
+against a large empty grid, registers a modest $0.050$; Wireworld is busy
+($\alpha\!=\!0.51$) but barely propagates ($0.002$, electrons on fixed wires); and
+the BFF soups spread almost nothing ($0.001$--$0.002$), the signature of a soup with
+no emergent replicators.
 
 \paragraph{Robustness.} The two arbitrary choices here---horizon and divergence
 metric---do not drive the ranking. Sweeping the horizon over $10$--$300$ steps
-preserves the order (Spearman $\rho\!\ge\!0.86$ vs.\ the $30$-step reference), and
+preserves the order (Spearman $\rho\!\ge\!0.78$ vs.\ the $30$-step reference), and
 frozen systems stay frozen throughout, so their near-zero damage is not merely ``not
 yet propagated.'' An alignment-free Jensen--Shannon divergence between symbol
-histograms agrees at $\rho\!\approx\!0.8$; the instructive exception is Rule~30,
+histograms agrees at $\rho\!\approx\!0.7$; the instructive exception is Rule~30,
 whose damage is positional (its histogram stays balanced as sites scramble)---a real
 distinction, not an artifact.
 

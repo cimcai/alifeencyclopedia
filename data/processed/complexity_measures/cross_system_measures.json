@@ -61,18 +61,18 @@
   },
   {
     "system": "langton_loops",
-    "hoe_bits_per_symbol": -0.034149627999837395,
+    "hoe_bits_per_symbol": 0.05444963858860569,
     "hoe_reliable": true,
-    "shannon_bits_per_symbol": 0.0810503720001626,
+    "shannon_bits_per_symbol": 0.3168496385886057,
     "n_symbols": 2500,
-    "assembly_density": 0.0324,
-    "assembly_phrases": 81,
-    "damage_spreading": 0.0004,
-    "damage_spreading_std": 0.0,
+    "assembly_density": 0.0484,
+    "assembly_phrases": 121,
+    "damage_spreading": 0.05024000000000001,
+    "damage_spreading_std": 0.006926355463012275,
     "damage_spreading_note": null,
-    "activity": 0.0,
-    "landauer_j_per_step": 0.0,
-    "effective_kgram_diversity": 1.1275757808882156
+    "activity": 0.012893333333333335,
+    "landauer_j_per_step": 2.3921558190890473e-19,
+    "effective_kgram_diversity": 1.6342009827873065
   },
   {
     "system": "wireworld",
