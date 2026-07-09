@@ -83,9 +83,12 @@ ax2.set_title("(b) Representation sensitivity of HOE", fontsize=11, loc="left")
 ax2.grid(alpha=0.3, axis="x")
 from matplotlib.patches import Patch
 
-handles = [Patch(color="#2ca02c", label="reliable (n \u2265 48 symbols)")]
+# All plotted systems clear the n>=48 reliability floor; the legend records that
+# the floor is enforced (Xenobots was excluded for failing it, n=35), and flags any
+# unreliable bar in red should one appear.
+handles = [Patch(color="#2ca02c", label="clears reliability floor (n \u2265 48)")]
 if any(not r["hoe_reliable"] for r in order):
-    handles.append(Patch(color="#d62728", label="unreliable (short input)"))
+    handles.append(Patch(color="#d62728", label="below floor (unreliable)"))
 ax2.legend(handles=handles, fontsize=8, loc="lower right")
 
 fig.tight_layout()

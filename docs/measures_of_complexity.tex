@@ -107,7 +107,8 @@ A recurring promise of artificial life is that we can \emph{measure} the
 complexity that a system generates, and thereby compare wildly different
 systems---a cellular automaton, a digital-organism virtual machine, a continuous
 field---on a common scale. The literature accordingly offers many candidate
-measures: Shannon and high-order entropy~\cite{shannon1948,aguerayarcas2024},
+measures---Lloyd's well-known survey lists dozens~\cite{lloyd2001}---including
+Shannon and high-order entropy~\cite{shannon1948,aguerayarcas2024},
 algorithmic and assembly-theoretic construction cost~\cite{kolmogorov1965,marshall2021},
 edge-of-chaos and damage-spreading diagnostics~\cite{langton1990,derrida1986},
 thermodynamic costs anchored to Landauer's principle~\cite{landauer1961}, and
@@ -249,11 +250,16 @@ than a structural statement.
 \subsection{Family 2 --- Construction: assembly-index density}
 Assembly theory measures the number of distinct construction steps, with reuse,
 required to build an object, and proposes this as a signature of selection and
-emergence~\cite{marshall2021}. The exact assembly index is expensive; we use the
-number of Lempel--Ziv (LZ78) phrases in the canonical stream as a standard,
-computable proxy for ``distinct building blocks with reuse,'' reported as a
-density $a/n$~\cite{lempelziv1978}. Highly modular states yield few phrases per
-symbol; incompressible states approach the $1/\log n$ ceiling.
+emergence~\cite{marshall2021}. We stress up front that we do \emph{not} compute the
+assembly index: the true index counts shared sub-objects in a construction graph and
+is defined on physical construction histories, whereas we use the number of
+Lempel--Ziv (LZ78) phrases in the canonical stream as a cheap, sequence-level
+\emph{proxy} for ``distinct building blocks with reuse,'' reported as a density
+$a/n$~\cite{lempelziv1978}. It captures sequential reuse only, and---as our results
+show---is itself representation-sensitive; we use it to represent the
+construction-cost \emph{family}, not as a faithful assembly index. Highly modular
+states yield few phrases per symbol; incompressible states approach the $1/\log n$
+ceiling.
 
 \subsection{Family 3 --- Dynamics: damage spreading}
 Damage spreading is the Derrida diagnostic for the ordered/chaotic
@@ -336,6 +342,20 @@ BFF (Forth)      & $2.855$  & $0.245$ & $0.001{\pm}0.000$ & $0.001$ & $0.07$ & $
 
 \begin{figure}[H]
 \centering
+\includegraphics[width=0.95\columnwidth]{../data/processed/complexity_measures/battery_heatmap.png}
+\caption{\textbf{The full battery at a glance.} Every cell shows the real measured
+value; colour encodes each system's rank \emph{within a column} (a per-measure
+z-score), so the two families are directly comparable despite living on different
+scales. The representation-sensitive block (left of the divider: HOE, assembly,
+diversity) lights up the byte- and float-valued systems (BFF, Tierra, Avida, Lenia);
+the dynamics block (right: damage, activity) lights up a different set (Stringmol,
+Rule~30/110), and the two patterns do not coincide---the paper's central point in one
+picture. Rows are sorted by damage spreading.}
+\label{fig:heatmap}
+\end{figure}
+
+\begin{figure}[H]
+\centering
 \includegraphics[width=\textwidth]{../data/processed/complexity_measures/cross_system_measures.png}
 \caption{\textbf{Two kinds of measure.} (a) The dynamics plane (update activity
 vs.\ damage-spreading fraction) for all thirteen systems. It separates frozen
@@ -368,10 +388,10 @@ advance deterministically along fixed wires, so one flipped cell rarely changes 
 global pattern.
 
 The strongest damage-spreader in the entire suite is not a cellular automaton at
-all but \textbf{Stringmol} ($0.448{\pm}0.329$): in an artificial chemistry, changing
-one symbol of one molecule alters which reactions fire, and the effect cascades
-through the reacting population---though the large seed-to-seed spread marks this as
-the most variable reading in the table. By contrast the two \textbf{BFF} program
+all but \textbf{Stringmol} (median $0.40$, IQR $[0.23,0.69]$; mean $0.448{\pm}0.329$):
+in an artificial chemistry, changing one symbol of one molecule alters which
+reactions fire, and the effect cascades through the reacting population---though the
+wide IQR marks this as the most seed-sensitive reading in the table. By contrast the two \textbf{BFF} program
 soups spread almost no damage ($0.001$--$0.002$) at this scale and horizon---a single
 flipped instruction is usually overwritten or simply fails to propagate before the
 measurement window closes---which is itself the expected signature of a soup that
@@ -387,6 +407,47 @@ memory. The fine ordering \emph{within} this low-damage cluster (Conway~2D, Tier
 Avida, Conway~3D) lies within seed noise; the robust signal is the separation of
 Stringmol and Rule~30 from the frozen systems. None of these readings depend on how
 we chose to serialize the state.
+
+\subsection{Damage spreading is robust to its protocol choices}
+\label{sec:robustness}
+Two choices in the damage protocol are, in principle, arbitrary: the measurement
+horizon (fixed at $30$ steps above) and the divergence metric (positionwise Hamming
+distance over the canonical stream). If the system ranking flipped when we changed
+either, the ``dynamics are trustworthy'' claim would be hollow. It does not
+(Fig.~\ref{fig:robust}). Sweeping the horizon over $\{10,30,100,300\}$ steps leaves
+the ordering essentially fixed---the Spearman rank correlation against the $30$-step
+reference is $\rho\geq0.86$ at every horizon---and, importantly, the frozen systems
+(Langton's Loops, Lenia, the genetic algorithm, and the BFF soups) stay at $\approx0$
+across all horizons, so their inertness is not an artifact of stopping too early.
+Damage for the sensitive systems grows and then saturates (Rule~30 rises from
+$0.08$ at $h{=}10$ to $\approx0.5$ by $h{=}100$; Stringmol from $0.12$ to $0.71$),
+which is the expected approach to a steady-state damage fraction rather than a
+runaway.
+
+Swapping the positionwise metric for an \emph{alignment-free} Jensen--Shannon
+divergence between the two states' symbol histograms---which makes no assumption
+that the streams are the same length or positionally registered, the natural control
+for variable-size populations---preserves the ranking at $\rho\approx0.8$. The one
+instructive disagreement is Rule~30: its positionwise (Hamming) damage is large
+while its distributional (JSD) damage is near zero, because a single flip scrambles
+\emph{which} cells are on without changing \emph{how many}. That is a genuine
+distinction between two kinds of damage, not a measurement artifact, and it is
+exactly the sort of nuance an alignment-free control is meant to surface.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../data/processed/complexity_measures/damage_robustness.png}
+\caption{\textbf{Damage spreading is robust to its protocol choices.}
+(a) Damage-spreading fraction (Hamming) vs.\ horizon (log scale) for all systems:
+the two leaders (Stringmol, Rule~30) separate from a frozen floor at every horizon,
+and the ranking is stable (Spearman $\rho\geq0.86$ against the $30$-step reference).
+(b) Positionwise (Hamming) vs.\ alignment-free (Jensen--Shannon) damage at $h{=}30$;
+the metrics agree ($\rho\approx0.8$) except for Rule~30, whose damage is positional
+rather than distributional. Avida at $h{=}300$ and the BFF soups at $h{=}300$ are
+omitted (a long-horizon simulator error and a compute-budget cap, respectively),
+recorded as N/A rather than imputed.}
+\label{fig:robust}
+\end{figure}
 
 \subsection{The representation-sensitive measures are dominated by encoding}
 High-order entropy, assembly density, and $k$-gram diversity tell a different and
@@ -476,6 +537,8 @@ perturbation, not on how its state happens to be encoded. The battery and harnes
 are released so the table can be regenerated, corrected, and extended.
 
 \begin{thebibliography}{99}
+\bibitem{lloyd2001} S.~Lloyd. Measures of complexity: a nonexhaustive list.
+  \emph{IEEE Control Systems Magazine}, 21(4):7--8, 2001.
 \bibitem{shannon1948} C.~E. Shannon. A mathematical theory of communication.
   \emph{Bell System Technical Journal}, 27:379--423, 1948.
 \bibitem{kolmogorov1965} A.~N. Kolmogorov. Three approaches to the quantitative

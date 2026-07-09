@@ -194,11 +194,47 @@ def _perturb_in_place(arr: np.ndarray, rng: np.random.RandomState) -> bool:
 
 
 def _normalized_divergence(a: np.ndarray, b: np.ndarray) -> float:
-    """Fraction of differing symbols between two canonical streams."""
+    """Fraction of differing symbols between two canonical streams.
+
+    Positionwise (Hamming) distance over the shared prefix. This is the default
+    damage metric; it assumes the two streams are positionally aligned.
+    """
     n = min(a.size, b.size)
     if n == 0:
         return float("nan")
     return float(np.mean(a[:n] != b[:n]))
+
+
+def _jsd_divergence(a: np.ndarray, b: np.ndarray) -> float:
+    """Jensen--Shannon divergence (bits, base 2) between symbol distributions.
+
+    An *alignment-free* alternative to Hamming distance: it compares the two
+    states' symbol histograms rather than their positionwise values, so it does
+    not assume the streams are the same length or positionally registered. This
+    is the natural robustness control for variable-size populations (Stringmol,
+    BFF, Tierra, Avida), where positionwise alignment is itself a choice. The
+    base-2 JSD is bounded in [0, 1].
+    """
+    if a.size == 0 or b.size == 0:
+        return float("nan")
+    alphabet = np.union1d(np.unique(a), np.unique(b))
+    pa = np.array([np.count_nonzero(a == s) for s in alphabet], dtype=float)
+    pb = np.array([np.count_nonzero(b == s) for s in alphabet], dtype=float)
+    pa /= pa.sum()
+    pb /= pb.sum()
+    m = 0.5 * (pa + pb)
+
+    def _kl(p: np.ndarray, q: np.ndarray) -> float:
+        mask = p > 0
+        return float(np.sum(p[mask] * np.log2(p[mask] / q[mask])))
+
+    return 0.5 * _kl(pa, m) + 0.5 * _kl(pb, m)
+
+
+_DIVERGENCE_METRICS = {
+    "hamming": _normalized_divergence,
+    "jsd": _jsd_divergence,
+}
 
 
 def damage_spreading(
