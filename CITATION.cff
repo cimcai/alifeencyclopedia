@@ -8,6 +8,7 @@ authors:
     affiliation: California Institute of Machine Consciousness
     email: joel@cimc.ai
 repository-code: "https://github.com/cimcai/alifeencyclopedia"
+license: MIT
 abstract: >-
   Faithful, runnable implementations of fifteen classic artificial-life
   systems behind a shared simulation interface, together with a five-family

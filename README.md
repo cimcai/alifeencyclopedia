@@ -129,3 +129,7 @@ alifeencylopedia/
 ## Citing this work
 
 If you use this repository, please cite it — see [`CITATION.cff`](CITATION.cff) (GitHub renders a "Cite this repository" button from it). For the original systems, see [`docs/citations.md`](docs/citations.md).
+
+## License
+
+Released under the [MIT License](LICENSE).
