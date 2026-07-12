@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+title: "An Encyclopedia of Artificial Life Systems"
+message: "If you use this software or its results, please cite it as below."
+type: software
+authors:
+  - given-names: Joel
+    family-names: Dietz
+    affiliation: California Institute of Machine Consciousness
+    email: joel@cimc.ai
+repository-code: "https://github.com/cimcai/alifeencyclopedia"
+abstract: >-
+  Faithful, runnable implementations of fifteen classic artificial-life
+  systems behind a shared simulation interface, together with a five-family
+  battery of emergent-complexity measures (high-order entropy, an LZ-based
+  assembly proxy, Derrida-style damage spreading, a Landauer erasure floor,
+  and effective k-gram diversity) applied uniformly across the suite. The
+  accompanying study shows that dynamics-based measures give an
+  encoding-independent ordering of systems while information- and
+  construction-based measures are dominated by the state serialization.
+keywords:
+  - artificial life
+  - alife
+  - cellular automata
+  - langtons loops
+  - self-replication
+  - lenia
+  - complexity
+  - emergence
+  - information theory
+  - damage spreading
+  - digital evolution
+version: "1.0.0"
+date-released: "2026-07-12"
