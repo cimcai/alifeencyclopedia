@@ -1,0 +1,222 @@
+\documentclass{article}
+\pdfoutput=1
+
+% ---------------------------------------------------------------------------
+% ALIFE 2026 late-breaking poster (LB114).  36 x 48 in PORTRAIT, single page.
+% Self-contained: standard LaTeX packages only (no poster class needed).
+% Layout: title band + one-claim banner + three top-aligned columns of blocks.
+% ---------------------------------------------------------------------------
+\usepackage[paperwidth=36in,paperheight=48in,margin=1.4in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage[colorlinks=true,allcolors=accent]{hyperref}
+
+\renewcommand{\familydefault}{\sfdefault}
+
+% --- Palette ---
+\definecolor{navy}{HTML}{16243B}
+\definecolor{accent}{HTML}{1F5FA6}
+\definecolor{accentlight}{HTML}{E8EEF6}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{good}{HTML}{1B7A3D}
+\definecolor{warn}{HTML}{B23A2E}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.40cm}
+
+% --- Fonts sized for a 36 in wide poster ---
+\newcommand{\blockfont}{\bfseries\fontsize{44}{52}\selectfont}
+\newcommand{\bodyfont}{\fontsize{30}{39}\selectfont}
+\newcommand{\smallfont}{\fontsize{25}{32}\selectfont}
+
+% --- Block: full-column colour header bar, then body below ---
+\newcommand{\block}[1]{%
+  \par\vspace{0.55cm}%
+  \noindent\colorbox{accent}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][l]{%
+    \rule[-0.30\baselineskip]{0pt}{1.25\baselineskip}%
+    \textcolor{white}{\blockfont #1}}}%
+  \par\vspace{0.30cm}\bodyfont%
+}
+
+% --- Highlight callout box ---
+\newcommand{\callout}[1]{%
+  \par\vspace{0.2cm}\noindent\fcolorbox{accent}{accentlight}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\vspace{0.2cm}#1\vspace{0.2cm}}}%
+  \par\vspace{0.2cm}%
+}
+
+\newcommand{\colw}{0.315\textwidth}
+\newlength{\colh}\setlength{\colh}{35in} % fixed column height; blocks fill it via \vfill
+
+\begin{document}
+\bodyfont
+
+% ======================= TITLE BAND =======================
+\noindent\colorbox{navy}{\parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+  \vspace{0.6cm}\centering
+  {\bfseries\fontsize{86}{100}\selectfont \textcolor{white}{Five Measures of Emergent Complexity}}\\[0.35cm]
+  {\bfseries\fontsize{62}{72}\selectfont \textcolor{white}{Across Thirteen Artificial Life Systems}}\\[0.6cm]
+  {\fontsize{38}{46}\selectfont \textcolor{white}{Joel Dietz \quad\textbullet\quad California Institute of Machine Consciousness \quad\textbullet\quad LB114}}\\[0.55cm]
+}}
+
+\vspace{0.6cm}
+
+% ======================= ONE-CLAIM BANNER =======================
+\noindent\fcolorbox{accent}{accentlight}{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{%
+  \vspace{0.25cm}\centering
+  {\bfseries\fontsize{46}{56}\selectfont \textcolor{navy}{Dynamics-based measures compare artificial-life systems
+  better than representation-based ones.}}\\[0.15cm]
+  {\fontsize{28}{36}\selectfont \textcolor{ink}{Perturbation dynamics rank systems by \emph{behaviour}; entropy and
+  construction measures mostly rank them by \emph{serialization}.}}
+  \vspace{0.25cm}}}
+
+\vspace{0.7cm}
+
+% ======================= THREE COLUMNS =======================
+\noindent
+% -------------------- COLUMN 1 --------------------
+\begin{minipage}[t][\colh][t]{\colw}
+
+\block{The Question}
+Artificial life offers dozens of proposed measures of ``emergent complexity,''
+but they are rarely evaluated \emph{side by side} on the same systems---and it is
+rarely made explicit \textbf{which numbers reflect genuine dynamics and which are
+artifacts of how a system is serialized}. We run one battery of five measures
+across thirteen faithfulness-checked systems and ask what actually bears
+cross-system weight.
+
+\vfill
+
+\block{Thirteen Faithful Systems}
+One clean implementation of each system behind a shared \texttt{step()} /
+\texttt{get\_state()} interface. Fidelity to the source paper is separately
+audited (five-star scale) and reported with every number---a faithfulness gap is
+itself a confound.
+
+\begin{center}
+\includegraphics[width=\linewidth]{figures/system_montage.png}
+\end{center}
+
+\vfill
+
+\block{Five-Family Battery}
+One measure from each of five traditions:
+\vspace{0.1cm}
+
+\textbf{F1 \,\textbullet\, Information.} High-order entropy density (an
+entropy--compression residual, bits/symbol) with a reliability floor.
+
+\textbf{F2 \,\textbullet\, Construction.} Assembly-index proxy via Lempel--Ziv
+(LZ78) phrase density.
+
+\textbf{F3 \,\textbullet\, Dynamics.} Derrida-style \emph{damage spreading}:
+perturb one site, measure divergence, under common random numbers.
+
+\textbf{F4 \,\textbullet\, Thermodynamics.} Update activity and the implied
+Landauer erasure floor.
+
+\textbf{F5 \,\textbullet\, Diversity.} Effective $k$-gram diversity (Hill number).
+
+\end{minipage}\hfill
+% -------------------- COLUMN 2 --------------------
+\begin{minipage}[t][\colh][t]{\colw}
+
+\block{Two Kinds of Measure}
+The measures cleave in two. \textbf{Dynamics-based} measures rank systems by
+behaviour and barely move when the serialization changes;
+\textbf{representation-sensitive} measures track the alphabet and snapshot length,
+not the life-like behaviour.
+
+\begin{center}
+\includegraphics[width=\linewidth]{figures/cross_system_measures.png}
+\end{center}
+{\smallfont (a) The \emph{dynamics plane} separates frozen from sensitive systems.
+(b) High-order entropy ranks systems almost entirely by serialization---byte-tape
+virtual machines at the top, binary grids near zero.}
+
+\callout{\textbf{Lead cross-system complexity claims with perturbation-based
+dynamics. Reserve information- and construction-based measures for
+\emph{within-representation} comparisons, always with a reliability floor.}}
+
+\vfill
+
+\block{Results (selected)}
+\renewcommand{\arraystretch}{1.4}
+\begin{center}\smallfont
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{System} & \textbf{Damage} & \textbf{Activity} & \textbf{HOE} \\
+\midrule
+Stringmol          & $0.45{\pm}0.33$ & $0.139$ & $-0.92$ \\
+Rule 30            & $0.22{\pm}0.04$ & $0.479$ & $-1.83$ \\
+Rule 110           & $0.06{\pm}0.04$ & $0.686$ & $-1.09$ \\
+Langton's Loops    & $0.05{\pm}0.01$ & $0.013$ & $\phantom{-}0.05$ \\
+Genetic algorithm  & $0.00{\pm}0.00$ & $0.413$ & $\phantom{-}0.06$ \\
+BFF (Brainfuck)    & $0.002$         & $0.062$ & $\phantom{-}5.20$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\smallfont Damage/activity are dynamics-based; HOE (bits/symbol) is
+representation-sensitive. Full $13\times5$ table in the report.}
+
+\end{minipage}\hfill
+% -------------------- COLUMN 3 --------------------
+\begin{minipage}[t][\colh][t]{\colw}
+
+\block{All Five Families at Once}
+\begin{center}
+\includegraphics[width=\linewidth]{figures/battery_heatmap.png}
+\end{center}
+{\smallfont z-scored. The dynamics columns give a coherent ordering; the
+information/construction columns are dominated by encoding and state size.}
+
+\vfill
+
+\block{The Ordering Is Robust}
+Sweeping the damage horizon over $10$--$300$ steps leaves the ranking essentially
+fixed (\textbf{Spearman $\rho\geq0.78$} vs.\ the 30-step reference). An
+alignment-free Jensen--Shannon metric agrees ($\rho\approx0.7$). A
+\textbf{common-random-numbers} control removes a spurious genetic-algorithm signal
+($0.035\to0.000$), isolating damage due to the perturbation itself.
+
+\vfill
+
+\block{Self-Replication, Done Right}
+Langton's Loops uses the \textbf{complete 219-rule table} (876 rules with
+rotational symmetry) and the canonical seed (exactly \textbf{86 live cells}). It
+genuinely reproduces---arm extends, genome copies, daughter loops bud.
+\begin{center}
+\includegraphics[width=0.70\linewidth]{figures/langton_loops.png}
+\end{center}
+
+\vfill
+
+\block{Takeaway \& Code}
+Build cross-system complexity claims on \textbf{perturbation-based dynamics};
+report information/construction measures only within a fixed representation. The
+full battery, harness, and 28-page monograph are open source.
+\vspace{0.35cm}
+
+\noindent\begin{minipage}[c]{0.32\linewidth}
+\includegraphics[width=\linewidth]{figures/qr_repo.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.64\linewidth}
+\smallfont
+\textbf{Code, data \& monograph:}\\[0.1cm]
+\texttt{github.com/cimcai/}\\\texttt{alifeencyclopedia}\\[0.25cm]
+MIT-licensed \,\textbullet\, reproducible battery
+\end{minipage}
+
+\end{minipage}
+
+\end{document}

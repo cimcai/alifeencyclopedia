@@ -187,4 +187,6 @@ data/processed/snapshots/*
 !docs/alife2026_measures_lba_anon.pdf
 # Compiled encyclopedia monograph
 !docs/alife_encyclopedia.pdf
+# ALIFE 2026 late-breaking poster (LB114)
+!docs/poster/LB114_Emergent_Complexity_Measures.pdf
 
