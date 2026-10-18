@@ -30,6 +30,8 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 
 from simulations.cellular_automata import Rule30, Rule110, LangtonLoops
+from simulations.random_boolean_networks import RandomBooleanNetwork
+from analysis.metrics.complexity_measures import damage_spreading
 
 OUT = Path("docs/encyclopedia_figures")
 SNAP = Path("data/processed/snapshots")
@@ -95,6 +97,54 @@ def render_langton():
     print(f"  wrote {path}")
 
 
+def render_rbn():
+    """Render the RBN plate: a state space-time raster and the Derrida
+    order->chaos damage-spreading transition versus in-degree K."""
+    # Left: node-state space-time for the default critical (K=2) network.
+    np.random.seed(12345)
+    sim = RandomBooleanNetwork(config={"n": 256, "k": 2})
+    rows = [sim.get_state()]
+    for _ in range(199):
+        sim.step()
+        rows.append(sim.get_state())
+    spacetime = np.array(rows)
+
+    # Right: mean damage spreading (+/- std) as a function of K.
+    ks = [1, 2, 3, 4, 5]
+    means, stds = [], []
+    for k in ks:
+        d = damage_spreading(
+            RandomBooleanNetwork, {"n": 256, "k": k},
+            burn_in=5, horizon=30, replicates=10, base_seed=12345,
+        )
+        means.append(d.get("damage_spreading") or 0.0)
+        stds.append(d.get("damage_spreading_std") or 0.0)
+
+    fig, axes = plt.subplots(1, 2, figsize=(8.4, 4.2))
+    axes[0].imshow(spacetime, cmap="binary", interpolation="nearest", aspect="auto")
+    axes[0].set_title("state space-time (K=2, critical)", fontsize=11)
+    axes[0].set_xlabel("node")
+    axes[0].set_ylabel("time step")
+    axes[0].set_xticks([])
+
+    axes[1].errorbar(ks, means, yerr=stds, marker="o", capsize=3, color="#b5322f")
+    axes[1].axvline(2, ls="--", lw=1, color="0.5")
+    axes[1].set_title("damage spreading vs. in-degree", fontsize=11)
+    axes[1].set_xlabel("in-degree $K$")
+    axes[1].set_ylabel("damage fraction")
+    axes[1].set_xticks(ks)
+    axes[1].margins(x=0.08)
+    axes[1].annotate("critical", xy=(2, means[1]), xytext=(2.4, 0.18),
+                     fontsize=9, color="0.4")
+
+    fig.suptitle("Random Boolean Network (Kauffman NK)", fontsize=13, weight="bold")
+    fig.tight_layout()
+    path = OUT / "rbn.png"
+    fig.savefig(path, dpi=150, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print(f"  wrote {path}")
+
+
 # system -> source snapshot filename (curated by hand for visual quality)
 CURATED = {
     "conway_2d": "conway_2d_step500.png",
@@ -135,6 +185,8 @@ def main():
     render_spacetime("Rule 110", Rule110)
     print("Rendering Langton's Loops colony...")
     render_langton()
+    print("Rendering Random Boolean Network plate...")
+    render_rbn()
     print("Copying curated 2D/agent snapshots...")
     copy_curated()
     print("Done.")

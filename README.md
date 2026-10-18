@@ -1,13 +1,15 @@
 # An Encyclopedia of Artificial Life Systems
 
-**Faithful, runnable implementations of 15 classic artificial-life systems — from Conway's Game of Life to self-replicating Langton's Loops, Tierra, Avida, and Brainfuck program soups — measured with a single, cross-system battery of emergent-complexity metrics.**
+**Faithful, runnable implementations of 16 classic artificial-life systems — from Conway's Game of Life to self-replicating Langton's Loops, Tierra, Avida, and Brainfuck program soups — measured with a single, cross-system battery of emergent-complexity metrics.**
 
-![The fifteen-system suite](docs/assets/system_montage.png)
+![A tour of the catalogue and the headline result](docs/assets/alife_summary.gif)
+
+*A single loop: the living catalogue (Conway, Rule 30/110, Lenia, self-replicating Langton's Loops, a random Boolean network) resolving into the study's headline — two kinds of complexity measure.*
 
 This repository is two things at once:
 
 1. **A catalogue** — one clean, audited implementation of each system behind a shared `BaseSimulation` interface (`step()` / `get_state()`), so any system can be run, snapshotted, and measured the same way.
-2. **A measurement study** — a five-family battery of complexity measures applied uniformly across the suite, and a [28-page monograph](docs/alife_encyclopedia.pdf) that reports the results.
+2. **A measurement study** — a five-family battery of complexity measures applied uniformly across the suite, and a [29-page monograph](docs/alife_encyclopedia.pdf) that reports the results.
 
 **The headline finding:** complexity measures split into two kinds. *Dynamics-based* measures (damage spreading, activity) rank systems by behavior and are largely insensitive to how you serialize state; *information/construction-based* measures (entropy, assembly index, k-gram diversity) are dominated by the encoding. Lead cross-system claims with the former; reserve the latter for within-representation comparisons.
 
@@ -17,7 +19,7 @@ This repository is two things at once:
 
 | | |
 |---|---|
-| **Monograph (28 pp.)** | [`docs/alife_encyclopedia.pdf`](docs/alife_encyclopedia.pdf) — the full catalogue + framework |
+| **Monograph (29 pp.)** | [`docs/alife_encyclopedia.pdf`](docs/alife_encyclopedia.pdf) — the full catalogue + framework |
 | **Survey paper** | [`docs/measures_of_complexity.pdf`](docs/measures_of_complexity.pdf) — the five-family battery, focused |
 | **ALIFE 2026 abstract** | [`docs/alife2026_measures_lba.pdf`](docs/alife2026_measures_lba.pdf) — the 2-page version |
 
@@ -50,12 +52,15 @@ A slice of the 13-system × 5-family battery:
 
 ## The catalogue
 
+![The sixteen-system suite](docs/assets/system_montage.png)
+
 | Family | System | Fidelity |
 |---|---|:--:|
 | Discrete CA | Conway's Game of Life (2D / 3D) | ★★★★★ / ★★★★☆ |
 | Discrete CA | Rule 30, Rule 110 | ★★★★★ |
 | Discrete CA | Langton's Loops | ★★★★★ |
 | Discrete CA | Wireworld | ★★★★★ |
+| Graph automaton | Random Boolean Network | ★★★★★ |
 | Continuous CA | Lenia | ★★★★☆ |
 | Agent-based | Boids | ★★★★☆ |
 | Evolutionary | Genetic algorithm | ★★★★☆ |

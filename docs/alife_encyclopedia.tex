@@ -103,7 +103,7 @@ automata, digital-organism virtual machines, artificial chemistries, continuous
 fields, evolving populations---were introduced across five decades in different
 communities, described in incompatible vocabularies, and are rarely studied side
 by side under a common instrument. This monograph is an attempt at consolidation.
-We take a single, open, faithfulness-checked repository that implements fifteen of
+We take a single, open, faithfulness-checked repository that implements sixteen of
 these systems behind one interface and give each a uniform reference
 entry---origin, update rule, an honest account of what our implementation captures
 and what it simplifies, a representative snapshot, and a quantitative complexity
@@ -151,7 +151,7 @@ wants to understand the field must reconstruct it from primary sources scattered
 across five decades.
 
 This monograph is an attempt at consolidation with a specific discipline attached.
-We implement fifteen canonical systems behind a single interface, document how
+We implement sixteen canonical systems behind a single interface, document how
 faithfully each implementation matches its source, and then point the same battery
 of complexity measures at all of them under identical conditions. Two things fall
 out. First, a genuine \emph{reference}: each system gets a uniform entry
@@ -197,12 +197,14 @@ implementation describes the implementation, not the system it is named after.
 \begin{table}[H]
 \centering
 \small
-\caption{The fifteen-system suite, grouped by family, with the audited
+\caption{The sixteen-system suite, grouped by family, with the audited
 implementation fidelity (five-star scale) and the canonical state size $n$
 (number of symbols in the serialized snapshot) used for the static measures.
-Two systems sit outside the quantitative battery: Boids (continuous agent state,
-not serialized for the static measures) and Xenobots (its $35$-symbol snapshot
-falls below the compression-reliability floor).}
+Three systems sit outside the thirteen-system quantitative battery: Boids
+(continuous agent state, not serialized for the static measures), Xenobots (its
+$35$-symbol snapshot falls below the compression-reliability floor), and the
+Random Boolean Network (a newly added graph automaton, reported in its own entry
+as a Family-3 ground truth and not yet folded into the cross-system figures).}
 \label{tab:fidelity}
 \begin{tabular}{@{}llcr@{}}
 \toprule
@@ -214,6 +216,7 @@ Discrete CA        & Conway's Game of Life (2D) & \stars{5} & 2{,}500 \\
                    & Rule 110                   & \stars{5} & 100 \\
                    & Langton's Loops            & \stars{5} & 2{,}500 \\
                    & Wireworld                  & \stars{5} & 2{,}500 \\
+Graph automaton    & Random Boolean Network     & \stars{5} & 256 \\
 Continuous CA      & Lenia                      & \stars{4} & 2{,}500 \\
 Agent-based        & Boids                      & \stars{4} & \NA \\
 Evolutionary       & Genetic algorithm          & \stars{4} & 483 \\
@@ -419,7 +422,7 @@ real states of our default configurations; where a configuration does not reprod
 the system's iconic behaviour, we say so rather than staging it.
 
 % ----------------------------------------------------------------------
-\section{Discrete Cellular Automata}
+\section{Discrete Cellular and Graph Automata}
 \label{sec:catalogue-ca}
 % ----------------------------------------------------------------------
 
@@ -608,6 +611,47 @@ global circuit behaviour (insensitive). Its four-state alphabet lifts $D_k$ to
 $224$, an order of magnitude above the binary CAs---an alphabet effect, not a
 dynamics effect, and a clean illustration of the representation-sensitivity of
 diversity.}
+
+\subsection{Random Boolean Networks}
+\factline{Random Boolean network (graph automaton)}{S.\,A. Kauffman, 1969~\cite{kauffman1969}}{5}
+The cellular automaton freed from the lattice. A random Boolean network (RBN) is
+$N$ binary nodes wired into a random \emph{directed graph} in which every node
+receives $K$ inputs and updates synchronously by its own, randomly assigned
+Boolean function of those inputs. Introduced by Kauffman as a model of
+gene-regulatory dynamics, it generalizes the fixed-neighbourhood automaton to an
+arbitrary topology---the canonical \emph{graph automaton}---and it is the very
+setting in which Derrida and Pomeau introduced the annealed approximation to
+damage spreading~\cite{derrida1986} that underwrites Family~3 of our battery. The
+mean in-degree $K$ tunes the regime: $K\!<\!2$ is ordered (perturbations die out),
+$K\!>\!2$ is chaotic (perturbations invade a finite fraction of the network), and
+$K\!=\!2$ sits at the critical order/chaos boundary. Our implementation is the
+complete Kauffman NK construction (random wiring, random per-node truth tables,
+synchronous update), so fidelity is \stars{5}; we take $N=256$, $K=2$ as the
+default.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\columnwidth]{encyclopedia_figures/rbn.png}
+\caption{Random Boolean network (Kauffman NK, $N=256$). Left: the node-state
+space-time raster of the default critical ($K=2$) network, in which many nodes
+freeze into vertical stripes. Right: the Derrida order$\to$chaos transition---mean
+damage-spreading fraction ($\pm$ s.d.\ over $10$ seeds) rises from $\approx 0$ for
+$K\le 2$ to a finite fraction for $K\ge 3$, with the critical connectivity $K=2$
+marked.}
+\label{fig:rbn}
+\end{figure}
+
+\profile{The RBN is a diagnostic rather than a battery entry (it is not one of the
+thirteen battery-eligible systems), but running the same five measures on the
+default $K=2$ network is instructive: damage $0.007{\pm}0.014$ places it right at
+the frozen/critical edge, exactly where Kauffman's theory puts $K=2$, and sweeping
+$K$ reproduces the textbook transition (Figure~\ref{fig:rbn}, right). Its Shannon
+density is near-maximal ($\approx 1.0$ bit/symbol, the state is a near-balanced bit
+string) yet HOE is $-1.03$: deterministic wiring makes the state more compressible
+than i.i.d., the same entropy--compression gap seen in the chaotic CAs. The RBN
+thus doubles as a \emph{ground truth} for Family~3---a system whose order parameter
+is known analytically---and confirms that the damage measure tracks the
+theoretically predicted regime.}
 
 % ----------------------------------------------------------------------
 \section{Continuous and Agent-Based Systems}
@@ -965,7 +1009,7 @@ value.
 
 \section{Conclusion}
 
-Read as a reference, this monograph collects fifteen of artificial life's canonical
+Read as a reference, this monograph collects sixteen of artificial life's canonical
 systems behind one interface, with an honest fidelity rating and a representative
 state for each. Read as an argument, it shows what happens when five complexity
 measures from five traditions are pointed, unchanged, at all of them: the measures are
@@ -1025,6 +1069,8 @@ the author against the released harness.
 \bibitem{landauer1961} R.~Landauer. Irreversibility and heat generation in the
   computing process. \emph{IBM Journal of Research and Development}, 5(3):183--191,
   1961.
+\bibitem{kauffman1969} S.~A. Kauffman. Metabolic stability and epigenesis in randomly
+  constructed genetic nets. \emph{Journal of Theoretical Biology}, 22(3):437--467, 1969.
 \bibitem{derrida1986} B.~Derrida and Y.~Pomeau. Random networks of automata: a simple
   annealed approximation. \emph{Europhysics Letters}, 1(2):45--49, 1986.
 \bibitem{langton1990} C.~G. Langton. Computation at the edge of chaos: phase
