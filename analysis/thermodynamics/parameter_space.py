@@ -214,8 +214,13 @@ class ParameterSpaceAnalyzer:
         values1 = data[metric1].values
         values2 = data[metric2].values
         
-        # Calculate correlation
-        correlation = np.corrcoef(values1, values2)[0, 1]
+        complete = pd.notna(values1) & pd.notna(values2)
+        x = np.asarray(values1[complete], dtype=float)
+        y = np.asarray(values2[complete], dtype=float)
+        if len(x) < 2 or np.all(x == x[0]) or np.all(y == y[0]):
+            correlation = np.nan
+        else:
+            correlation = np.corrcoef(x, y)[0, 1]
         
         # Find Pareto frontier
         pareto_front = self._find_pareto_frontier(values1, values2)
@@ -223,27 +228,24 @@ class ParameterSpaceAnalyzer:
         return {
             'correlation': correlation,
             'pareto_frontier': pareto_front,
-            'tradeoff_strength': abs(correlation)
+            'tradeoff_strength': np.maximum(0.0, -correlation)
         }
     
     def _find_pareto_frontier(self, values1: np.ndarray, 
                               values2: np.ndarray) -> np.ndarray:
         """Find Pareto frontier (assuming both should be minimized)"""
-        # For now, return indices of non-dominated points
-        # In practice, you'd want to handle maximization vs minimization
+        complete = np.flatnonzero(pd.notna(values1) & pd.notna(values2))
         pareto_indices = []
-        
-        for i in range(len(values1)):
-            dominated = False
-            for j in range(len(values1)):
-                if i != j:
-                    if values1[j] <= values1[i] and values2[j] <= values2[i]:
-                        dominated = True
-                        break
-            if not dominated:
+
+        for i in complete:
+            for j in complete:
+                if (values1[j] <= values1[i] and values2[j] <= values2[i]
+                        and (values1[j] < values1[i] or values2[j] < values2[i])):
+                    break
+            else:
                 pareto_indices.append(i)
-        
-        return np.array(pareto_indices)
+
+        return np.array(pareto_indices, dtype=int)
     
     def calculate_entropy_production(self, data: pd.DataFrame,
                                      param_col: str,
