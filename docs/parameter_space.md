@@ -73,6 +73,15 @@ tradeoff = analyzer.analyze_tradeoffs(
 )
 ```
 
+Both metrics are minimized. Rows missing either metric are excluded.
+`pareto_frontier` contains zero-based positions in the original table,
+including ties. A row is dominated only when another row is no worse on
+either metric and strictly better on at least one.
+
+`tradeoff_strength` is the negative part of the Pearson correlation,
+`max(0, -correlation)`. Both values are NaN if fewer than two complete
+pairs remain or either metric is constant.
+
 ## Entropy Production
 
 Calculate entropy production rates:
